@@ -1,135 +1,151 @@
-# Desafio Fullstack - Sistema Empresa & Fornecedor
+# Sistema de Gestão de Empresas e Fornecedores (Spring Boot + Angular)
 
-Projeto desenvolvido como desafio técnico Fullstack utilizando:
+Aplicação full stack para cadastro de **empresas** e **fornecedores** e do vínculo entre eles, com back-end em **Java 17 + Spring Boot** e front-end em **Angular**.
 
-- Backend: Java + Spring Boot
-- Frontend: Angular
-- Banco de dados: MySQL
+> Projeto desenvolvido como **desafio técnico** de um processo seletivo. A autenticação JWT e os testes de autenticação foram adicionados depois do desafio, como evolução do projeto.
 
 ---
 
-## Objetivo
+## Funcionalidades implementadas
 
-Sistema para gerenciamento de:
+**Autenticação (JWT)**
+- Cadastro de usuário com nome, e-mail único (salvo em minúsculas) e senha com hash BCrypt.
+- Login que retorna um token JWT (`token`, `tipo`, `expiresIn`).
+- Rotas `/empresas/**` e `/fornecedores/**` protegidas: sem token válido, a API responde 401.
+- Sessão stateless, com filtro próprio que valida o header `Authorization: Bearer`.
+- Front-end com telas de login e cadastro, token no `localStorage`, interceptor que envia o token e redireciona para o login em caso de 401, guard nas rotas internas e botão de logout.
 
-- Empresas
-- Fornecedores
-- Relacionamento entre Empresa e Fornecedor
+**Empresas**
+- CRUD completo (`/empresas`).
+- Vínculo de uma empresa com vários fornecedores (relação N:N), validando se cada fornecedor informado existe.
+- Consulta dos fornecedores de uma empresa: `GET /empresas/{id}/fornecedores`.
+- CNPJ único (restrição no banco).
 
-Como regras de negócio e validações específicas.
+**Fornecedores**
+- CRUD completo (`/fornecedores`).
+- Busca por nome (parcial, sem diferenciar maiúsculas), por CPF/CNPJ ou pelos dois combinados.
+- Ao excluir um fornecedor, os vínculos com empresas são removidos antes.
+
+**Front-end**
+- Telas de empresas, fornecedores e do vínculo entre eles.
+- Consulta de CEP na API pública ViaCEP no cadastro de fornecedores.
+
+**Tratamento de erros**
+- `GlobalExceptionHandler` centraliza as respostas de erro da API, com uma exceção própria para regras de negócio (`RegraNegocioException`).
+
+### Endpoints
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/auth/register` | Cadastra um usuário (público) |
+| `POST` | `/auth/login` | Retorna o token JWT (público) |
+| `GET` / `POST` | `/empresas` | Lista ou cadastra empresas |
+| `GET` / `PUT` / `DELETE` | `/empresas/{id}` | Consulta, atualiza ou remove uma empresa |
+| `GET` | `/empresas/{id}/fornecedores` | Fornecedores vinculados à empresa |
+| `GET` / `POST` | `/fornecedores` | Lista ou cadastra fornecedores |
+| `GET` / `PUT` / `DELETE` | `/fornecedores/{id}` | Consulta, atualiza ou remove um fornecedor |
+| `GET` | `/fornecedores/buscar/nome` | Busca por nome |
+| `GET` | `/fornecedores/buscar/cpfcnpj` | Busca por CPF/CNPJ |
+| `GET` | `/fornecedores/buscar` | Busca por nome e CPF/CNPJ |
+| `DELETE` | `/fornecedores/todos` | Remove todos os fornecedores |
+
+As rotas de empresas e fornecedores exigem o header `Authorization: Bearer <token>`; as rotas `/auth` são públicas.
 
 ---
-
-O projeto está dividido em duas aplicações:
-
-
-- backend → API REST Spring Boot
-- frontend → Aplicação Angular
-
----
-
-Backend - Spring Boot
 
 ## Tecnologias utilizadas
 
+| Camada | Tecnologia |
+|---|---|
+| Back-end | Java 17, Spring Boot, Spring Data JPA, Hibernate, Spring Security, JJWT, Bean Validation, Maven |
+| Banco de dados | MySQL |
+| Front-end | Angular, TypeScript, RxJS |
+| Integração | ViaCEP (consultada pelo front-end) |
+
+---
+
+## Como executar
+
+### Pré-requisitos
 - Java 17+
-- Spring Boot
-- Spring Data JPA
-- Hibernate
-- Maven
-- API ViaCep (validação de CEP)
+- Node.js e Angular CLI
+- MySQL em execução (credenciais em `backend/src/main/resources/application.properties`)
 
-## Como executar o backend
+### Back-end
+As variáveis `JWT_SECRET` e `JWT_EXPIRATION` (em milissegundos) configuram o token. Sem elas, são usados valores padrão de desenvolvimento.
 
-Entre na pasta:
-
+```bash
 cd backend
-
-Execute:
-
 ./mvnw spring-boot:run
+```
+API disponível em `http://localhost:8080`.
 
-A API estará disponível em:
-
-http://localhost:8080
-
----
-
-# Frontend - Angular
-
-## Tecnologias utilizadas
-
-- Angular
-- TypeScript
-- RxJS
-- Standalone Components
-
-## Como executar o frontend
-
-Entre na pasta:
-
+### Front-end
+```bash
 cd frontend
-
-instale as dependências:
-
 npm install
-
-Execute:
-
 ng serve
-
-A aplicação estará disponível em:
-
-http://localhost:4200
+```
+Aplicação disponível em `http://localhost:4200`.
 
 ---
 
-# Funcionalidades
+## Organização do código
 
-## Empresas
-
-- Criar empresas
-- Editar empresas
-- Excluir empresas
-- Listar empresas
-
-## Fornecedores
-
-- Criar fornecedores
-- Editar fornecedores
-- Excluir fornecedores
-- Listar fornecedores
-- Filtro por nome e CPF/CNPJ
-- Validação de CEP via API ViaCEP
-
-## Relacionamentos
-
-- Associação entre Empresa e Fornecedor
-- Visualização de vínculos
-- Atualização dinâmica via dropdown
+```
+backend/src/main/java/com/pedro/desafio/
+├── auth/         # AuthController e AuthService (cadastro e login)
+├── config/       # CORS, RestTemplate e Spring Security
+├── dto/          # Requisições e respostas de autenticação
+├── controller/   # EmpresaController, FornecedorController
+├── exception/    # GlobalExceptionHandler, RegraNegocioException
+├── model/        # Entidades JPA (Empresa, Fornecedor)
+├── repository/   # Repositórios Spring Data
+├── security/     # JwtService e filtro de autenticação
+└── service/      # Regras de negócio
+frontend/src/app/
+├── components/   # empresa, fornecedor, empresa-fornecedor, home
+├── auth/         # Guard e interceptor HTTP
+├── services/     # Serviços de API, incluindo AuthService
+└── layout/       # Estrutura das páginas e navbar
+```
 
 ---
 
-# Regras de Negócio
+## Decisões técnicas
 
-- Validação de CPF/CNPJ
-- Validação de CEP
-- Tratamento global de exceções
-- Respostas padronizadas da API
-
----
-
-# Autor
-
-Pedro Lemos
-Desenvolvedor Fullstack
+- **Arquitetura em camadas** (controller → service → repository), mantendo as regras de negócio fora dos controllers.
+- **Relação N:N entre empresa e fornecedor** mapeada com JPA, com os fornecedores do vínculo carregados do banco antes de salvar, para não aceitar IDs inexistentes.
+- **Exceção de negócio dedicada e handler global**, para respostas de erro padronizadas.
+- **Autenticação stateless com JWT:** o token é validado a cada requisição por um filtro, sem sessão no servidor, e a API devolve 401 (e não 403) quando o token falta ou é inválido.
+- **Consultas derivadas do Spring Data** (`findByNomeContainingIgnoreCase`, `findByCpfCnpj`) para as buscas, sem SQL manual.
 
 ---
 
-# Observações
+## Testes
 
-Durante o desenvolvimento, a API originalmente proposta para consulta de CEP (http://cep.la/ap) encontrava-se indisponível.
+Testes de integração com MockMvc em `AuthMockMvcTest` (8 testes), além do teste de contexto do Spring:
 
-Diante disso, foi utilizada a API pública ViaCEP (https://viacep.com.br) como alternativa para manter a funcionalidade de validação de CEP.
+- Cadastro com sucesso (201) e com e-mail inválido (400).
+- Login com sucesso (retorna o token), com senha errada e com usuário inexistente (401).
+- Acesso a `/empresas` sem token (401), com token válido (200) e com token inválido (401).
 
-A integração foi implementada no backend utilizando RestTemplate, mantendo o isolamento da regra de negócio e garantindo que o frontend não fosse impactado pela mudança de fornecedor da API.
+Os testes usam o MySQL local configurado em `application.properties` e rodam em transação desfeita ao final.
+
+```bash
+cd backend
+./mvnw test
+```
+
+Ainda não há testes das regras de empresas e fornecedores.
+
+---
+
+## Melhorias futuras
+
+- Testes dos services e endpoints de empresas e fornecedores.
+- Banco em memória ou Testcontainers nos testes, sem depender do MySQL local.
+- Validação de formato de CPF/CNPJ no back-end.
+- Usar o `CepService` do back-end (já implementado, ainda não utilizado) para validar o CEP no servidor.
+- Documentação da API com OpenAPI/Swagger.
+- Variáveis de ambiente para as credenciais do banco.
