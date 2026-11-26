@@ -1,0 +1,28 @@
+<main class="auth-page">
+  <form class="auth-card" (ngSubmit)="entrar()" #form="ngForm">
+    <h1>Nexus Gestão</h1>
+    <p class="subtitulo">Entre para acessar o sistema</p>
+
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" required email [(ngModel)]="email" #emailCtrl="ngModel" />
+    @if (emailCtrl.touched && emailCtrl.invalid) {
+      <small class="campo-erro">Informe um e-mail válido.</small>
+    }
+
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" required [(ngModel)]="senha" #senhaCtrl="ngModel" />
+    @if (senhaCtrl.touched && senhaCtrl.invalid) {
+      <small class="campo-erro">Informe a senha.</small>
+    }
+
+    @if (erro) {
+      <p class="erro-geral">{{ erro }}</p>
+    }
+
+    <button type="submit" [disabled]="form.invalid || carregando">
+      {{ carregando ? 'Entrando...' : 'Entrar' }}
+    </button>
+
+    <p class="rodape">Não tem conta? <a routerLink="/cadastro">Cadastre-se</a></p>
+  </form>
+</main>

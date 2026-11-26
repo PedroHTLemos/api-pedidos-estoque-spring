@@ -1,0 +1,34 @@
+<main class="auth-page">
+  <form class="auth-card" (ngSubmit)="cadastrar()" #form="ngForm">
+    <h1>Criar conta</h1>
+    <p class="subtitulo">Cadastre-se para acessar o sistema</p>
+
+    <label for="nome">Nome</label>
+    <input id="nome" name="nome" type="text" required [(ngModel)]="nome" #nomeCtrl="ngModel" />
+    @if (nomeCtrl.touched && nomeCtrl.invalid) {
+      <small class="campo-erro">Informe o nome.</small>
+    }
+
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" required email [(ngModel)]="email" #emailCtrl="ngModel" />
+    @if (emailCtrl.touched && emailCtrl.invalid) {
+      <small class="campo-erro">Informe um e-mail válido.</small>
+    }
+
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" required [(ngModel)]="senha" #senhaCtrl="ngModel" />
+    @if (senhaCtrl.touched && senhaCtrl.invalid) {
+      <small class="campo-erro">Informe a senha.</small>
+    }
+
+    @if (erro) {
+      <p class="erro-geral">{{ erro }}</p>
+    }
+
+    <button type="submit" [disabled]="form.invalid || carregando">
+      {{ carregando ? 'Cadastrando...' : 'Cadastrar' }}
+    </button>
+
+    <p class="rodape">Já tem conta? <a routerLink="/login">Entrar</a></p>
+  </form>
+</main>
