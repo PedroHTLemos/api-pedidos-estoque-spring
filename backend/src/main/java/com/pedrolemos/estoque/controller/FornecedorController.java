@@ -1,63 +1,74 @@
 package com.pedrolemos.estoque.controller;
 
+import com.pedrolemos.estoque.dto.fornecedor.FornecedorRequest;
+import com.pedrolemos.estoque.dto.fornecedor.FornecedorResponse;
+import com.pedrolemos.estoque.dto.fornecedor.FornecedorUpdateRequest;
+import com.pedrolemos.estoque.service.FornecedorService;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.pedrolemos.estoque.service.FornecedorService;
-import com.pedrolemos.estoque.model.Fornecedor;
-import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/fornecedores")
-@RequiredArgsConstructor
 public class FornecedorController {
 
     private final FornecedorService fornecedorService;
 
+    public FornecedorController(FornecedorService fornecedorService) {
+        this.fornecedorService = fornecedorService;
+    }
+
     @GetMapping
-    public List<Fornecedor> listar() {
-        return fornecedorService.listar();
+    public ResponseEntity<List<FornecedorResponse>> listar() {
+        return ResponseEntity.ok(fornecedorService.listar());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Fornecedor> buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<FornecedorResponse> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(fornecedorService.buscarPorId(id));
     }
 
     @GetMapping("/buscar/nome")
-    public List<Fornecedor> buscarPorNome(@RequestParam String nome) {
-        return fornecedorService.buscarPorNome(nome);
+    public ResponseEntity<List<FornecedorResponse>> buscarPorNome(@RequestParam String nome) {
+        return ResponseEntity.ok(fornecedorService.buscarPorNome(nome));
     }
 
     @GetMapping("/buscar/cpfcnpj")
-    public List<Fornecedor> buscarPorCpfCnpj(@RequestParam String cpfCnpj) {
-        return fornecedorService.buscarPorCpfCnpj(cpfCnpj);
+    public ResponseEntity<List<FornecedorResponse>> buscarPorCpfCnpj(@RequestParam String cpfCnpj) {
+        return ResponseEntity.ok(fornecedorService.buscarPorCpfCnpj(cpfCnpj));
     }
 
     @GetMapping("/buscar")
-    public List<Fornecedor> buscarPorNomeEcpfCnpj(
-            @RequestParam String nome,
-            @RequestParam String cpfCnpj) {
-        return fornecedorService.buscarPorNomeAndCpfCnpj(nome, cpfCnpj);
+    public ResponseEntity<List<FornecedorResponse>> buscarPorNomeECpfCnpj(@RequestParam String nome,
+                                                                          @RequestParam String cpfCnpj) {
+        return ResponseEntity.ok(fornecedorService.buscarPorNomeECpfCnpj(nome, cpfCnpj));
     }
 
     @PostMapping
-    public ResponseEntity<Fornecedor> criar(@RequestBody Fornecedor fornecedor) {
-        return ResponseEntity.ok(fornecedorService.salvar(fornecedor));
+    public ResponseEntity<FornecedorResponse> criar(@Valid @RequestBody FornecedorRequest request) {
+        FornecedorResponse criado = fornecedorService.criar(request);
+        return ResponseEntity.created(uriDoRecurso(criado.id())).body(criado);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Fornecedor> atualizar(
-            @PathVariable Long id,
-            @RequestBody Fornecedor fornecedor) {
-
-        fornecedor.setId(id);
-        return ResponseEntity.ok(fornecedorService.salvar(fornecedor));
+    public ResponseEntity<FornecedorResponse> atualizar(@PathVariable Long id,
+                                                        @Valid @RequestBody FornecedorUpdateRequest request) {
+        return ResponseEntity.ok(fornecedorService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
         fornecedorService.deletar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private static URI uriDoRecurso(Long id) {
+        return ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(id)
+                .toUri();
     }
 }

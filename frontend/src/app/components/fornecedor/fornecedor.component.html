@@ -3,6 +3,8 @@
   <div class="card">
     <h2>{{ editando ? 'Editar Fornecedor' : 'Cadastro de Fornecedor' }}</h2>
 
+    <div class="alert-error" *ngIf="erro">{{ erro }}</div>
+
     <form (ngSubmit)="salvarFornecedor()">
 
       <div class="form-grid">
@@ -12,7 +14,9 @@
 
         <input type="text" placeholder="CPF/CNPJ"
                [(ngModel)]="fornecedorForm.cpfCnpj"
-               name="cpfCnpj" required>
+               name="cpfCnpj"
+               [disabled]="editando"
+               required>
 
         <input type="text" placeholder="RG"
                [(ngModel)]="fornecedorForm.rg"
@@ -31,23 +35,6 @@
                name="cep"
                (blur)="validarCep()"
                required>
-      </div>
-
-      <div class="dropdown-container">
-        <button type="button" (click)="dropdownAberto = !dropdownAberto">
-          Selecionar Empresas ({{ fornecedorForm.empresas.length }})
-        </button>
-
-        <div class="dropdown-list" *ngIf="dropdownAberto">
-          <div *ngFor="let e of empresas">
-            <label>
-              <input type="checkbox"
-                     [checked]="isEmpresaSelecionada(e.id)"
-                     (change)="toggleEmpresa(e.id)">
-              {{ e.nomeFantasia }}
-            </label>
-          </div>
-        </div>
       </div>
 
       <div class="button-group">
@@ -104,7 +91,7 @@
           <td>{{ f.cpfCnpj }}</td>
           <td>{{ f.email }}</td>
           <td>{{ f.cep }}</td>
-          <td>{{ empresasSelecionadas(f) }}</td>
+          <td>{{ f.empresas.length }}</td>
           <td>
             <button class="btn-edit"
                     (click)="editarFornecedor(f)">

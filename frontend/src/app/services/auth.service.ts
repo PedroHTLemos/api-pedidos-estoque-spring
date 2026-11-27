@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface LoginResponse {
   token: string;
@@ -21,7 +22,7 @@ const TOKEN_KEY = 'token';
 })
 export class AuthService {
 
-  private api = 'http://localhost:8080/auth';
+  private api = `${environment.apiUrl}/auth`;
 
   constructor(private http: HttpClient) {}
 

@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.HashSet;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Entity
 public class Fornecedor {
@@ -29,7 +28,6 @@ public class Fornecedor {
     private String cep;
 
     @ManyToMany(mappedBy = "fornecedores", fetch = FetchType.EAGER)
-    @JsonIgnoreProperties(value = {"fornecedores"})
     private Set<Empresa> empresas = new HashSet<>();
 
     public Fornecedor() {}

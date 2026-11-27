@@ -1,10 +1,10 @@
 package com.pedrolemos.estoque.auth;
 
-import com.pedrolemos.estoque.dto.LoginRequest;
-import com.pedrolemos.estoque.dto.RegistroRequest;
-import com.pedrolemos.estoque.dto.TokenResponse;
-import com.pedrolemos.estoque.dto.UsuarioResponse;
-import com.pedrolemos.estoque.exception.RegraNegocioException;
+import com.pedrolemos.estoque.dto.auth.LoginRequest;
+import com.pedrolemos.estoque.dto.auth.RegistroRequest;
+import com.pedrolemos.estoque.dto.auth.TokenResponse;
+import com.pedrolemos.estoque.dto.auth.UsuarioResponse;
+import com.pedrolemos.estoque.exception.ConflitoException;
 import com.pedrolemos.estoque.model.Usuario;
 import com.pedrolemos.estoque.repository.UsuarioRepository;
 import com.pedrolemos.estoque.security.JwtService;
@@ -35,7 +35,7 @@ public class AuthService {
         String email = normalizarEmail(request.email());
 
         if (usuarioRepository.existsByEmail(email)) {
-            throw new RegraNegocioException("E-mail já cadastrado");
+            throw new ConflitoException("E-mail já cadastrado");
         }
 
         Usuario usuario = new Usuario(

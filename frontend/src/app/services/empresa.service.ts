@@ -1,29 +1,27 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
-import { Empresa } from '../models/empresa.model';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { Empresa, EmpresaRequest, EmpresaUpdateRequest } from '../models/empresa.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class EmpresaService {
 
-  private api = 'http://localhost:8080/empresas';
+  private api = `${environment.apiUrl}/empresas`;
 
   constructor(private http: HttpClient) {}
 
   listar(): Observable<Empresa[]> {
-    return this.http.get<Empresa[]>(this.api)
-      .pipe(
-        tap(res => console.log('Dados recebidos do backend (empresas):', res))
-      );
+    return this.http.get<Empresa[]>(this.api);
   }
 
-  criar(empresa: Empresa): Observable<Empresa> {
+  criar(empresa: EmpresaRequest): Observable<Empresa> {
     return this.http.post<Empresa>(this.api, empresa);
   }
 
-  atualizar(id: number, empresa: Empresa): Observable<Empresa> {
+  atualizar(id: number, empresa: EmpresaUpdateRequest): Observable<Empresa> {
     return this.http.put<Empresa>(`${this.api}/${id}`, empresa);
   }
 

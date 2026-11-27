@@ -1,9 +1,27 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { FornecedorService } from '../../services/fornecedor.service';
-import { EmpresaService } from '../../services/empresa.service';
 import { HttpClient } from '@angular/common/http';
+import { FornecedorService } from '../../services/fornecedor.service';
+import { Fornecedor, FornecedorRequest, FornecedorUpdateRequest } from '../../models/fornecedor.model';
+import { mensagemDeErro } from '../../models/problem-detail.model';
+
+interface FornecedorForm {
+  nome: string;
+  cpfCnpj: string;
+  rg: string;
+  dataNascimento: string;
+  email: string;
+  cep: string;
+}
+
+function formularioVazio(): FornecedorForm {
+  return { nome: '', cpfCnpj: '', rg: '', dataNascimento: '', email: '', cep: '' };
+}
+
+function vazioParaNulo(valor: string): string | null {
+  return valor.trim() === '' ? null : valor.trim();
+}
 
 @Component({
   selector: 'app-fornecedor',
@@ -14,149 +32,138 @@ import { HttpClient } from '@angular/common/http';
 })
 export class FornecedorComponent implements OnInit {
 
-  fornecedores: any[] = [];
-  fornecedoresFiltrados: any[] = [];
-  empresas: any[] = [];
-  dropdownAberto = false;
+  fornecedores: Fornecedor[] = [];
+  fornecedoresFiltrados: Fornecedor[] = [];
 
   filtroNome = '';
   filtroCpfCnpj = '';
 
-  fornecedorForm: any = {
-    nome: '',
-    cpfCnpj: '',
-    rg: '',
-    dataNascimento: '',
-    email: '',
-    cep: '',
-    empresas: []
-  };
-
-  editando = false;
+  fornecedorForm: FornecedorForm = formularioVazio();
+  fornecedorEditandoId: number | null = null;
+  erro = '';
 
   constructor(
     private fornecedorService: FornecedorService,
-    private empresaService: EmpresaService,
     private http: HttpClient
   ) {}
 
-  ngOnInit() {
-    this.listarFornecedores();
-    this.carregarEmpresas();
+  get editando(): boolean {
+    return this.fornecedorEditandoId !== null;
   }
 
-  listarFornecedores() {
+  ngOnInit(): void {
+    this.listarFornecedores();
+  }
+
+  listarFornecedores(): void {
     this.fornecedorService.listar().subscribe(res => {
       this.fornecedores = res || [];
       this.fornecedoresFiltrados = [...this.fornecedores];
     });
   }
 
-  carregarEmpresas() {
-    this.empresaService.listar().subscribe(res => {
-      this.empresas = res || [];
-    });
-  }
-
-  aplicarFiltro() {
+  aplicarFiltro(): void {
     this.fornecedoresFiltrados = this.fornecedores.filter(f =>
       (!this.filtroNome ||
         f.nome.toLowerCase().includes(this.filtroNome.toLowerCase())) &&
       (!this.filtroCpfCnpj ||
-        f.cpfCnpj.includes(this.filtroCpfCnpj))
+        f.cpfCnpj.includes(this.filtroCpfCnpj.replace(/\D/g, '')))
     );
   }
 
-  limparFiltro() {
+  limparFiltro(): void {
     this.filtroNome = '';
     this.filtroCpfCnpj = '';
     this.fornecedoresFiltrados = [...this.fornecedores];
   }
 
-  toggleEmpresa(id: number) {
-    const idx = this.fornecedorForm.empresas.indexOf(id);
-    idx > -1
-      ? this.fornecedorForm.empresas.splice(idx, 1)
-      : this.fornecedorForm.empresas.push(id);
-  }
+  salvarFornecedor(): void {
+    this.erro = '';
+    const f = this.fornecedorForm;
 
-  isEmpresaSelecionada(id: number) {
-    return this.fornecedorForm.empresas.includes(id);
-  }
-
-  salvarFornecedor() {
-
-    const payload = {
-      ...this.fornecedorForm,
-      empresas: (this.fornecedorForm.empresas || [])
-        .map((id: number) => ({ id }))
-    };
-
-    const operacao = this.editando && this.fornecedorForm.id
-      ? this.fornecedorService.atualizar(this.fornecedorForm.id, payload)
-      : this.fornecedorService.criar(payload);
+    const operacao = this.fornecedorEditandoId !== null
+      ? this.fornecedorService.atualizar(this.fornecedorEditandoId, this.paraAtualizacao(f))
+      : this.fornecedorService.criar(this.paraCriacao(f));
 
     operacao.subscribe({
       next: () => {
         this.resetForm();
         this.listarFornecedores();
       },
-      error: () => alert("Erro ao salvar fornecedor.")
+      error: (err: unknown) => {
+        this.erro = mensagemDeErro(err, 'Não foi possível salvar o fornecedor.');
+      }
     });
   }
 
-  editarFornecedor(fornecedor: any) {
+  editarFornecedor(fornecedor: Fornecedor): void {
+    this.erro = '';
     this.fornecedorForm = {
-      ...fornecedor,
-      empresas: fornecedor.empresas?.map((e: any) => e.id) || []
+      nome: fornecedor.nome,
+      cpfCnpj: fornecedor.cpfCnpj,
+      rg: fornecedor.rg ?? '',
+      dataNascimento: fornecedor.dataNascimento ?? '',
+      email: fornecedor.email,
+      cep: fornecedor.cep
     };
-    this.editando = true;
-    this.dropdownAberto = false;
+    this.fornecedorEditandoId = fornecedor.id;
   }
 
-  excluirFornecedor(id: number) {
+  excluirFornecedor(id: number): void {
     if (!confirm('Deseja realmente excluir este fornecedor?')) return;
 
+    this.erro = '';
     this.fornecedorService.deletar(id).subscribe({
       next: () => this.listarFornecedores(),
-      error: () => alert("Erro ao excluir fornecedor.")
+      error: (err: unknown) => {
+        this.erro = mensagemDeErro(err, 'Não foi possível excluir o fornecedor.');
+      }
     });
   }
 
-  validarCep() {
+  validarCep(): void {
     const cep = this.fornecedorForm.cep?.replace(/\D/g, '');
 
     if (!cep || cep.length !== 8) {
-      alert("CEP inválido.");
+      alert('CEP inválido.');
       return;
     }
 
-    this.http.get(`https://viacep.com.br/ws/${cep}/json/`)
+    this.http.get<{ erro?: boolean }>(`https://viacep.com.br/ws/${cep}/json/`)
       .subscribe({
-        next: (res: any) => {
+        next: res => {
           if (res.erro) {
-            alert("CEP não encontrado.");
+            alert('CEP não encontrado.');
           }
         },
-        error: () => alert("Erro ao validar CEP.")
+        error: () => alert('Erro ao validar CEP.')
       });
   }
 
-  resetForm() {
-    this.fornecedorForm = {
-      nome: '',
-      cpfCnpj: '',
-      rg: '',
-      dataNascimento: '',
-      email: '',
-      cep: '',
-      empresas: []
-    };
-    this.editando = false;
-    this.dropdownAberto = false;
+  resetForm(): void {
+    this.fornecedorForm = formularioVazio();
+    this.fornecedorEditandoId = null;
+    this.erro = '';
   }
 
-  empresasSelecionadas(fornecedor: any) {
-    return fornecedor.empresas?.length || 0;
+  private paraCriacao(f: FornecedorForm): FornecedorRequest {
+    return {
+      nome: f.nome,
+      cpfCnpj: f.cpfCnpj,
+      rg: vazioParaNulo(f.rg),
+      dataNascimento: vazioParaNulo(f.dataNascimento),
+      email: f.email,
+      cep: f.cep
+    };
+  }
+
+  private paraAtualizacao(f: FornecedorForm): FornecedorUpdateRequest {
+    return {
+      nome: f.nome,
+      rg: vazioParaNulo(f.rg),
+      dataNascimento: vazioParaNulo(f.dataNascimento),
+      email: f.email,
+      cep: f.cep
+    };
   }
 }

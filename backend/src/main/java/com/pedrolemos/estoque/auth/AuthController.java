@@ -1,9 +1,9 @@
 package com.pedrolemos.estoque.auth;
 
-import com.pedrolemos.estoque.dto.LoginRequest;
-import com.pedrolemos.estoque.dto.RegistroRequest;
-import com.pedrolemos.estoque.dto.TokenResponse;
-import com.pedrolemos.estoque.dto.UsuarioResponse;
+import com.pedrolemos.estoque.dto.auth.LoginRequest;
+import com.pedrolemos.estoque.dto.auth.RegistroRequest;
+import com.pedrolemos.estoque.dto.auth.TokenResponse;
+import com.pedrolemos.estoque.dto.auth.UsuarioResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

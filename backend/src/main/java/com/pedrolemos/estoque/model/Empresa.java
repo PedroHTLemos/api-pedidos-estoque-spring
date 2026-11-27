@@ -3,7 +3,6 @@ package com.pedrolemos.estoque.model;
 import jakarta.persistence.*;
 import java.util.Set;
 import java.util.HashSet;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Entity
 public class Empresa {
@@ -27,7 +26,6 @@ public class Empresa {
         joinColumns = @JoinColumn(name = "empresa_id"),
         inverseJoinColumns = @JoinColumn(name = "fornecedor_id")
     )
-    @JsonIgnoreProperties(value = {"empresas"})
     private Set<Fornecedor> fornecedores = new HashSet<>();
 
     public Empresa() {}

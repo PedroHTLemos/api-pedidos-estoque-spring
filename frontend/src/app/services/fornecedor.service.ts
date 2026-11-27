@@ -1,35 +1,42 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import {
+  Fornecedor,
+  FornecedorRequest,
+  FornecedorUpdateRequest
+} from '../models/fornecedor.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class FornecedorService {
 
-  private baseUrl = 'http://localhost:8080/fornecedores';
+  private baseUrl = `${environment.apiUrl}/fornecedores`;
 
   constructor(private http: HttpClient) {}
 
-  listar(): Observable<any[]> {
-    return this.http.get<any[]>(this.baseUrl);
+  listar(): Observable<Fornecedor[]> {
+    return this.http.get<Fornecedor[]>(this.baseUrl);
   }
 
-  criar(fornecedor: any): Observable<any> {
-    return this.http.post<any>(this.baseUrl, fornecedor);
+  criar(fornecedor: FornecedorRequest): Observable<Fornecedor> {
+    return this.http.post<Fornecedor>(this.baseUrl, fornecedor);
   }
 
-  atualizar(id: number, fornecedor: any): Observable<any> {
-    return this.http.put<any>(`${this.baseUrl}/${id}`, fornecedor);
+  atualizar(id: number, fornecedor: FornecedorUpdateRequest): Observable<Fornecedor> {
+    return this.http.put<Fornecedor>(`${this.baseUrl}/${id}`, fornecedor);
   }
 
   deletar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
-  buscar(nome: string, cpfCnpj: string) {
-    return this.http.get<any[]>(
-      `http://localhost:8080/fornecedores/buscar?nome=${nome}&cpfCnpj=${cpfCnpj}`
-    );
+  buscar(nome: string, cpfCnpj: string): Observable<Fornecedor[]> {
+    const params = new HttpParams()
+      .set('nome', nome)
+      .set('cpfCnpj', cpfCnpj);
+    return this.http.get<Fornecedor[]>(`${this.baseUrl}/buscar`, { params });
   }
 }

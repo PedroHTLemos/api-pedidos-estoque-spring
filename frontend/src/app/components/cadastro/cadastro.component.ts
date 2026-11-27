@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { mensagemDeErro } from '../../models/problem-detail.model';
 
 @Component({
   selector: 'app-cadastro',
@@ -30,12 +30,9 @@ export class CadastroComponent {
         this.carregando = false;
         this.router.navigate(['/login']);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: unknown) => {
         this.carregando = false;
-        // Regra de negócio (ex.: e-mail já cadastrado) volta como texto; validação, como objeto.
-        this.erro = err.status === 400 && typeof err.error === 'string'
-          ? err.error
-          : 'Não foi possível concluir o cadastro. Verifique os dados.';
+        this.erro = mensagemDeErro(err, 'Não foi possível concluir o cadastro. Verifique os dados.');
       }
     });
   }

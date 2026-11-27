@@ -1,10 +1,17 @@
 package com.pedrolemos.estoque.service;
 
+import com.pedrolemos.estoque.dto.fornecedor.FornecedorRequest;
+import com.pedrolemos.estoque.dto.fornecedor.FornecedorResponse;
+import com.pedrolemos.estoque.dto.fornecedor.FornecedorUpdateRequest;
+import com.pedrolemos.estoque.exception.ConflitoException;
+import com.pedrolemos.estoque.exception.RecursoNaoEncontradoException;
+import com.pedrolemos.estoque.exception.RegraNegocioException;
+import com.pedrolemos.estoque.mapper.FornecedorMapper;
+import com.pedrolemos.estoque.model.Fornecedor;
+import com.pedrolemos.estoque.repository.FornecedorRepository;
+import com.pedrolemos.estoque.validation.Documentos;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.pedrolemos.estoque.repository.FornecedorRepository;
-import com.pedrolemos.estoque.model.Fornecedor;
-import com.pedrolemos.estoque.exception.RegraNegocioException;
 import java.util.List;
 
 @Service
@@ -16,36 +23,71 @@ public class FornecedorService {
         this.fornecedorRepository = fornecedorRepository;
     }
 
-    public List<Fornecedor> listar() {
-        return fornecedorRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<FornecedorResponse> listar() {
+        return paraResponses(fornecedorRepository.findAll());
     }
 
-    public List<Fornecedor> buscarPorNome(String nome) {
-        return fornecedorRepository.findByNomeContainingIgnoreCase(nome);
+    @Transactional(readOnly = true)
+    public List<FornecedorResponse> buscarPorNome(String nome) {
+        return paraResponses(fornecedorRepository.findByNomeContainingIgnoreCase(nome));
     }
 
-    public List<Fornecedor> buscarPorCpfCnpj(String cpfCnpj) {
-        return fornecedorRepository.findByCpfCnpj(cpfCnpj);
+    @Transactional(readOnly = true)
+    public List<FornecedorResponse> buscarPorCpfCnpj(String cpfCnpj) {
+        return paraResponses(fornecedorRepository.findByCpfCnpj(Documentos.somenteDigitos(cpfCnpj)));
     }
 
-    public List<Fornecedor> buscarPorNomeAndCpfCnpj(String nome, String cpfCnpj) {
-        return fornecedorRepository.findByNomeContainingIgnoreCaseAndCpfCnpj(nome, cpfCnpj);
+    @Transactional(readOnly = true)
+    public List<FornecedorResponse> buscarPorNomeECpfCnpj(String nome, String cpfCnpj) {
+        return paraResponses(fornecedorRepository.findByNomeContainingIgnoreCaseAndCpfCnpj(
+                nome, Documentos.somenteDigitos(cpfCnpj)));
     }
 
-    public Fornecedor salvar(Fornecedor fornecedor) {
-        return fornecedorRepository.save(fornecedor);
+    @Transactional(readOnly = true)
+    public FornecedorResponse buscarPorId(Long id) {
+        return FornecedorMapper.toResponse(buscarEntidade(id));
     }
 
-    public Fornecedor buscarPorId(Long id) {
-        return fornecedorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Fornecedor não encontrado"));
+    @Transactional
+    public FornecedorResponse criar(FornecedorRequest request) {
+        Fornecedor fornecedor = FornecedorMapper.toEntity(request);
+        validarPessoaFisica(fornecedor);
+        if (fornecedorRepository.existsByCpfCnpj(fornecedor.getCpfCnpj())) {
+            throw new ConflitoException("Já existe um fornecedor cadastrado com este CPF/CNPJ.");
+        }
+        return FornecedorMapper.toResponse(fornecedorRepository.save(fornecedor));
+    }
+
+    @Transactional
+    public FornecedorResponse atualizar(Long id, FornecedorUpdateRequest request) {
+        Fornecedor fornecedor = buscarEntidade(id);
+        FornecedorMapper.aplicarAtualizacao(fornecedor, request);
+        validarPessoaFisica(fornecedor);
+        return FornecedorMapper.toResponse(fornecedorRepository.save(fornecedor));
     }
 
     @Transactional
     public void deletar(Long id) {
-        Fornecedor f = fornecedorRepository.findById(id)
-            .orElseThrow(() -> new RegraNegocioException("Fornecedor não encontrado: " + id));
-        f.getEmpresas().forEach(e -> e.getFornecedores().remove(f));
-        fornecedorRepository.delete(f);
+        Fornecedor fornecedor = buscarEntidade(id);
+        fornecedor.getEmpresas().forEach(e -> e.getFornecedores().remove(fornecedor));
+        fornecedorRepository.delete(fornecedor);
+    }
+
+    private Fornecedor buscarEntidade(Long id) {
+        return fornecedorRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fornecedor não encontrado: " + id));
+    }
+
+    private void validarPessoaFisica(Fornecedor fornecedor) {
+        boolean pessoaFisica = Documentos.ehCpf(fornecedor.getCpfCnpj());
+        if (pessoaFisica && (fornecedor.getRg() == null || fornecedor.getDataNascimento() == null)) {
+            throw new RegraNegocioException(
+                    "Fornecedor pessoa física (CPF) exige RG e data de nascimento.");
+        }
+    }
+
+    private List<FornecedorResponse> paraResponses(List<Fornecedor> fornecedores) {
+        return fornecedores.stream().map(FornecedorMapper::toResponse).toList();
     }
 }

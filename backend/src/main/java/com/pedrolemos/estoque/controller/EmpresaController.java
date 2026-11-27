@@ -1,12 +1,16 @@
 package com.pedrolemos.estoque.controller;
 
-import com.pedrolemos.estoque.model.Empresa;
-import com.pedrolemos.estoque.model.Fornecedor;
+import com.pedrolemos.estoque.dto.empresa.EmpresaRequest;
+import com.pedrolemos.estoque.dto.empresa.EmpresaResponse;
+import com.pedrolemos.estoque.dto.empresa.EmpresaUpdateRequest;
+import com.pedrolemos.estoque.dto.fornecedor.FornecedorResponse;
 import com.pedrolemos.estoque.service.EmpresaService;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
-import java.util.Set;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/empresas")
@@ -19,33 +23,42 @@ public class EmpresaController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Empresa>> listar() {
+    public ResponseEntity<List<EmpresaResponse>> listar() {
         return ResponseEntity.ok(empresaService.listar());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Empresa> buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<EmpresaResponse> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(empresaService.buscarPorId(id));
     }
 
     @GetMapping("/{id}/fornecedores")
-    public ResponseEntity<Set<Fornecedor>> buscarFornecedores(@PathVariable Long id) {
-        return ResponseEntity.ok(empresaService.buscarFornecedores(id));
+    public ResponseEntity<List<FornecedorResponse>> listarFornecedores(@PathVariable Long id) {
+        return ResponseEntity.ok(empresaService.listarFornecedores(id));
     }
 
     @PostMapping
-    public ResponseEntity<Empresa> criar(@RequestBody Empresa empresa) {
-        return ResponseEntity.ok(empresaService.salvar(empresa));
+    public ResponseEntity<EmpresaResponse> criar(@Valid @RequestBody EmpresaRequest request) {
+        EmpresaResponse criada = empresaService.criar(request);
+        return ResponseEntity.created(uriDoRecurso(criada.id())).body(criada);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Empresa> atualizar(@PathVariable Long id, @RequestBody Empresa empresa) {
-        return ResponseEntity.ok(empresaService.atualizar(id, empresa));
+    public ResponseEntity<EmpresaResponse> atualizar(@PathVariable Long id,
+                                                     @Valid @RequestBody EmpresaUpdateRequest request) {
+        return ResponseEntity.ok(empresaService.atualizar(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
         empresaService.deletar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private static URI uriDoRecurso(Long id) {
+        return ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(id)
+                .toUri();
     }
 }

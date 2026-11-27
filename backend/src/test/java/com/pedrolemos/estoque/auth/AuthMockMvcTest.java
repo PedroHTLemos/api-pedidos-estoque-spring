@@ -1,34 +1,32 @@
 package com.pedrolemos.estoque.auth;
 
+import static com.pedrolemos.estoque.support.AuthTestSupport.SENHA;
+import static com.pedrolemos.estoque.support.AuthTestSupport.emailUnico;
+import static com.pedrolemos.estoque.support.AuthTestSupport.loginJson;
+import static com.pedrolemos.estoque.support.AuthTestSupport.obterToken;
+import static com.pedrolemos.estoque.support.AuthTestSupport.registrar;
+import static com.pedrolemos.estoque.support.AuthTestSupport.registroJson;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.pedrolemos.estoque.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import com.pedrolemos.estoque.TestcontainersConfiguration;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-/**
- * Testes de autenticação JWT com MockMvc.
- * @Transactional faz rollback ao fim de cada teste, então os usuários criados não ficam no banco.
- * Cada teste usa um e-mail único.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional
 class AuthMockMvcTest {
-
-    private static final String SENHA = "senha123";
 
     @Autowired
     private MockMvc mvc;
@@ -52,9 +50,23 @@ class AuthMockMvcTest {
     }
 
     @Test
+    void registroComEmailJaCadastradoDeveRetornar409ComProblemDetail() throws Exception {
+        String email = emailUnico();
+        registrar(mvc, email);
+
+        mvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson(email)))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.detail").value("E-mail já cadastrado"));
+    }
+
+    @Test
     void loginComSucessoDeveRetornarToken() throws Exception {
         String email = emailUnico();
-        registrar(email);
+        registrar(mvc, email);
 
         mvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -67,12 +79,13 @@ class AuthMockMvcTest {
     @Test
     void loginComSenhaErradaDeveRetornar401() throws Exception {
         String email = emailUnico();
-        registrar(email);
+        registrar(mvc, email);
 
         mvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginJson(email, "senha-errada")))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test
@@ -84,23 +97,16 @@ class AuthMockMvcTest {
     }
 
     @Test
-    void acessoAEmpresasSemTokenDeveRetornar401() throws Exception {
+    void acessoAEmpresasSemTokenDeveRetornar401ComProblemDetail() throws Exception {
         mvc.perform(get("/empresas"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
     void acessoAEmpresasComTokenValidoDeveRetornar200() throws Exception {
-        String email = emailUnico();
-        registrar(email);
-
-        String resposta = mvc.perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson(email, SENHA)))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-
-        String token = resposta.replaceAll(".*\"token\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        String token = obterToken(mvc);
 
         mvc.perform(get("/empresas")
                         .header("Authorization", "Bearer " + token))
@@ -112,28 +118,5 @@ class AuthMockMvcTest {
         mvc.perform(get("/empresas")
                         .header("Authorization", "Bearer token.invalido.aqui"))
                 .andExpect(status().isUnauthorized());
-    }
-
-    private void registrar(String email) throws Exception {
-        mvc.perform(post("/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(registroJson(email)))
-                .andExpect(status().isCreated());
-    }
-
-    private static String emailUnico() {
-        return "teste-" + UUID.randomUUID() + "@exemplo.com";
-    }
-
-    private static String registroJson(String email) {
-        return """
-                {"nome": "Usuário Teste", "email": "%s", "senha": "%s"}
-                """.formatted(email, SENHA);
-    }
-
-    private static String loginJson(String email, String senha) {
-        return """
-                {"email": "%s", "senha": "%s"}
-                """.formatted(email, senha);
     }
 }
