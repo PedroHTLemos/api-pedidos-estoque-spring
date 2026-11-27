@@ -1,30 +1,52 @@
 import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatListModule } from '@angular/material/list';
-import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatMenuModule } from '@angular/material/menu';
-import { filter, map, startWith } from 'rxjs';
+import { filter } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { LogoComponent } from '../shared/logo/logo.component';
 
 interface ItemMenu {
   rota: string;
   rotulo: string;
   icone: string;
+  exato?: boolean;
 }
 
-const ITENS_MENU: ItemMenu[] = [
-  { rota: '/', rotulo: 'Início', icone: 'home' },
-  { rota: '/empresas', rotulo: 'Empresas', icone: 'domain' },
-  { rota: '/fornecedores', rotulo: 'Fornecedores', icone: 'groups' },
-  { rota: '/relacoes', rotulo: 'Relações', icone: 'hub' },
-  { rota: '/produtos', rotulo: 'Produtos', icone: 'inventory_2' },
-  { rota: '/pedidos', rotulo: 'Pedidos', icone: 'receipt_long' }
+interface GrupoMenu {
+  titulo: string;
+  itens: ItemMenu[];
+}
+
+const GRUPOS_MENU: GrupoMenu[] = [
+  {
+    titulo: 'Visão geral',
+    itens: [{ rota: '/', rotulo: 'Painel', icone: 'dashboard', exato: true }]
+  },
+  {
+    titulo: 'Cadastros',
+    itens: [
+      { rota: '/empresas', rotulo: 'Empresas', icone: 'domain' },
+      { rota: '/fornecedores', rotulo: 'Fornecedores', icone: 'groups' },
+      { rota: '/relacoes', rotulo: 'Vínculos', icone: 'hub' }
+    ]
+  },
+  {
+    titulo: 'Operação',
+    itens: [
+      { rota: '/produtos', rotulo: 'Produtos', icone: 'inventory_2' },
+      { rota: '/pedidos', rotulo: 'Pedidos', icone: 'receipt_long' }
+    ]
+  }
 ];
+
+function iniciaisDe(email: string): string {
+  const partes = email.split('@')[0].split(/[._\-+]/).filter(p => p.length > 0);
+  const letras = partes.length >= 2 ? partes[0][0] + partes[1][0] : (partes[0] ?? '').slice(0, 2);
+  return letras.toUpperCase();
+}
 
 @Component({
   selector: 'app-layout',
@@ -34,11 +56,8 @@ const ITENS_MENU: ItemMenu[] = [
     RouterLink,
     RouterLinkActive,
     MatSidenavModule,
-    MatToolbarModule,
-    MatListModule,
-    MatIconModule,
     MatButtonModule,
-    MatMenuModule
+    LogoComponent
   ],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.css'
@@ -49,19 +68,11 @@ export class LayoutComponent {
   private readonly router = inject(Router);
   private readonly breakpoints = inject(BreakpointObserver);
 
-  readonly itens = ITENS_MENU;
-  readonly email = this.auth.emailDoUsuario();
+  readonly grupos = GRUPOS_MENU;
+  readonly email = this.auth.emailDoUsuario() ?? '';
+  readonly iniciais = iniciaisDe(this.email || 'nx');
   readonly telaEstreita = signal(false);
   readonly menuAberto = signal(true);
-
-  readonly titulo = toSignal(
-    this.router.events.pipe(
-      filter(evento => evento instanceof NavigationEnd),
-      map(() => this.tituloAtual()),
-      startWith(this.tituloAtual())
-    ),
-    { initialValue: '' }
-  );
 
   constructor() {
     this.breakpoints.observe('(max-width: 900px)')
@@ -94,13 +105,5 @@ export class LayoutComponent {
   sair(): void {
     this.auth.logout();
     this.router.navigateByUrl('/login');
-  }
-
-  private tituloAtual(): string {
-    let rota: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
-    while (rota.firstChild) {
-      rota = rota.firstChild;
-    }
-    return (rota.data['titulo'] as string | undefined) ?? '';
   }
 }

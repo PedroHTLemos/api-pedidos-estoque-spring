@@ -1,0 +1,32 @@
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  padding-top: 4px;
+}
+
+.largo {
+  grid-column: 1 / -1;
+}
+
+.situacao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 8px;
+}
+
+.ajuda {
+  font-size: 13px;
+  color: #64748b;
+}
+
+mat-progress-bar {
+  margin-bottom: 8px;
+}
+
+@media (max-width: 560px) {
+  .grade {
+    grid-template-columns: 1fr;
+  }
+}

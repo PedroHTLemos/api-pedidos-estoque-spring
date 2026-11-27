@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../services/auth.service';
+import { LogoComponent } from '../../shared/logo/logo.component';
 import { aplicarErrosDoServidor } from '../../shared/erros/erros-servidor';
 import { mensagemDeValidacao } from '../../shared/validadores/validadores';
 
@@ -16,11 +16,11 @@ import { mensagemDeValidacao } from '../../shared/validadores/validadores';
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    LogoComponent
   ],
   templateUrl: './cadastro.component.html',
   styleUrl: './cadastro.component.css'

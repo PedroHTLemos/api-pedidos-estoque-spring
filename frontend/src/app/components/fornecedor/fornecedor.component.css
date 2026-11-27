@@ -1,6 +1,4 @@
 .cartao {
-  border-radius: var(--raio);
-  box-shadow: var(--sombra-card);
   padding: 16px 20px 8px;
 }
 
@@ -16,20 +14,12 @@
   min-width: 220px;
 }
 
-.tabela {
-  width: 100%;
-  background: transparent;
-}
 
 .principal {
   font-weight: 600;
 }
 
-.coluna-acoes {
-  width: 96px;
-  text-align: right;
-}
 
 .perigo {
-  color: var(--cor-perigo);
+  color: var(--cor-erro);
 }

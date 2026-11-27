@@ -5,15 +5,63 @@ html {
   color-scheme: light;
   @include mat.theme((
     color: (
-      primary: mat.$blue-palette,
-      tertiary: mat.$azure-palette,
+      primary: mat.$violet-palette,
+      tertiary: mat.$blue-palette,
       theme-type: light
     ),
     typography: (
       plain-family: t.$fonte,
       brand-family: t.$fonte
     ),
-    density: -2
+    density: 0
+  ));
+  @include mat.theme-overrides((
+    primary: t.$cor-destaque,
+    on-primary: #ffffff,
+    primary-container: #e0e7ff,
+    on-primary-container: #312e81,
+    secondary: #475569,
+    on-secondary: #ffffff,
+    secondary-container: #e2e8f0,
+    on-secondary-container: #334155,
+    tertiary: #0369a1,
+    background: t.$cor-fundo,
+    on-background: t.$cor-texto,
+    surface: t.$cor-superficie,
+    on-surface: t.$cor-texto,
+    surface-variant: #f1f5f9,
+    on-surface-variant: t.$cor-texto-secundario,
+    surface-dim: t.$cor-fundo,
+    surface-bright: t.$cor-superficie,
+    surface-container-lowest: t.$cor-superficie,
+    surface-container-low: t.$cor-superficie,
+    surface-container: t.$cor-superficie,
+    surface-container-high: t.$cor-superficie,
+    surface-container-highest: t.$cor-superficie,
+    surface-tint: t.$cor-superficie,
+    surface-tint-color: t.$cor-superficie,
+    outline: t.$cor-borda-input,
+    outline-variant: t.$cor-borda,
+    corner-extra-large: 12px,
+    corner-large: 12px,
+    corner-medium: 12px,
+    corner-small: 8px,
+    corner-extra-small: 6px
+  ));
+  @include mat.button-overrides((
+    filled-container-shape: 8px,
+    outlined-container-shape: 8px,
+    text-container-shape: 8px,
+    protected-container-shape: 8px,
+    tonal-container-shape: 8px,
+    filled-container-height: t.$altura-botao,
+    outlined-container-height: t.$altura-botao,
+    text-container-height: t.$altura-botao,
+    protected-container-height: t.$altura-botao,
+    tonal-container-height: t.$altura-botao
+  ));
+  @include mat.sidenav-overrides((
+    container-shape: 0
   ));
 }
 
@@ -23,9 +71,20 @@ html, body {
 
 body {
   margin: 0;
-  background: t.$cor-superficie;
+  background: t.$cor-fundo;
   color: t.$cor-texto;
   font-family: t.$fonte;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: t.$cor-destaque;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: none;
 }
 
 mat-icon.mat-icon,
@@ -37,56 +96,111 @@ mat-icon.mat-icon,
   -webkit-font-smoothing: antialiased;
 }
 
+.rolagem {
+  overflow-x: auto;
+}
+
+.mdc-button .material-symbols-outlined {
+  font-size: 20px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.nx-cartao {
+  background: t.$cor-superficie;
+  border: 1px solid t.$cor-borda;
+  border-radius: t.$raio;
+  box-shadow: t.$sombra-card;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.nx-pagina {
+  max-width: t.$largura-conteudo;
+  margin: 0 auto;
+}
+
+.nx-numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-tabela {
+  width: 100%;
+  background: transparent;
+
+  .mat-mdc-header-row {
+    background: t.$cor-tabela-cabecalho;
+  }
+
+  .mat-mdc-header-cell {
+    color: t.$cor-texto-secundario;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: 1px solid t.$cor-tabela-linha;
+    white-space: nowrap;
+  }
+
+  .mat-mdc-cell {
+    color: t.$cor-texto;
+    border-bottom: 1px solid t.$cor-tabela-linha;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mat-mdc-row:hover .mat-mdc-cell {
+    background: #fafbff;
+  }
+
+  .mat-mdc-header-cell.nx-numero,
+  .mat-mdc-cell.nx-numero {
+    text-align: right;
+  }
+
+  .mat-mdc-cell.nx-principal {
+    font-weight: 600;
+  }
+}
+
+.nx-acoes-tabela {
+  width: 120px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.nx-secundario {
+  color: t.$cor-texto-secundario;
+  font-size: 13px;
+}
+
+.nx-perigo-texto {
+  color: t.$cor-erro-texto;
+  font-weight: 600;
+}
+
+.nx-grade-formulario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+
+  .nx-largo {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .nx-grade-formulario {
+    grid-template-columns: 1fr;
+  }
+}
+
 .snack-sucesso {
-  --mdc-snackbar-container-color: #{t.$cor-sucesso};
+  --mdc-snackbar-container-color: #{t.$cor-sucesso-texto};
   --mdc-snackbar-supporting-text-color: #fff;
 }
 
 .snack-erro {
-  --mdc-snackbar-container-color: #{t.$cor-perigo};
+  --mdc-snackbar-container-color: #{t.$cor-erro-texto};
   --mdc-snackbar-supporting-text-color: #fff;
-}
-
-.legado {
-  max-width: 1100px;
-  margin: 40px auto;
-  padding: 0 20px;
-  .card {
-    background: white;
-    padding: 24px;
-    border-radius: t.$raio;
-    margin-bottom: 30px;
-    box-shadow: t.$sombra-card;
-  }
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 15px;
-    margin-bottom: 20px;
-  }
-  input, select {
-    padding: 10px;
-    border-radius: t.$raio-pequeno;
-    border: 1px solid #E5E7EB;
-    font-size: 14px;
-    font-family: t.$fonte;
-  }
-  input:focus, select:focus { outline: none; border-color: t.$cor-primaria; }
-  button {
-    padding: 10px 18px;
-    border-radius: t.$raio-pequeno;
-    border: none;
-    cursor: pointer;
-    font-weight: 500;
-    font-family: t.$fonte;
-  }
-  .button-group { display: flex; gap: 10px; }
-  .btn-primary { background-color: t.$cor-primaria; color: white; }
-  .btn-secondary { background-color: #64748b; color: white; }
-  .btn-edit { background-color: #f59e0b; color: white; margin-right: 6px; }
-  .btn-delete { background-color: #ef4444; color: white; }
-  table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-  thead { background-color: #F1F5F9; }
-  th, td { padding: 12px; text-align: left; border-bottom: 1px solid #E5E7EB; }
-  .alert-error { background: #FEE2E2; color: #991B1B; padding: 12px; border-radius: t.$raio-pequeno; margin-bottom: 20px; }
 }

@@ -1,96 +1,40 @@
-select {
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid #E5E7EB;
-  font-size: 14px;
-  background: #fff;
-  min-width: 200px;
+.cartao {
+  padding: 16px 20px 8px;
 }
 
 .filtros {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 15px;
-}
-
-td input[type="number"] {
-  width: 100px;
-}
-
-.excede-estoque {
-  border-color: var(--cor-aviso);
-  background: #FEF3C7;
-}
-
-.estoque-zerado {
-  color: var(--cor-perigo);
-  font-weight: 700;
-}
-
-.acoes-pedido {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin: 15px 0;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
-.total {
-  margin: 0;
-  font-size: 16px;
+.campo-empresa {
+  width: 260px;
+  max-width: 100%;
 }
 
-.estimativa {
-  color: var(--cor-texto-secundario);
-  font-size: 13px;
+.limpar {
+  margin-left: auto;
 }
 
-.acoes {
-  white-space: nowrap;
-}
-
-.acoes button {
-  margin: 0 4px 4px 0;
-  padding: 6px 10px;
-}
-
-.acoes button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.linha-painel td {
-  background: #F9FAFB;
-}
-
-.status {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+.codigo {
   font-weight: 600;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
 }
 
-.status-confirmado {
-  background: #dcfce7;
-  color: #166534;
+.criado-por {
+  color: #64748b;
 }
 
-.status-cancelado {
-  background: #fee2e2;
-  color: #991b1b;
+.perigo {
+  color: var(--cor-erro);
 }
 
-.paginacao {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-top: 15px;
-}
-
-.paginacao button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+@media (max-width: 900px) {
+  .limpar {
+    margin-left: 0;
+  }
 }

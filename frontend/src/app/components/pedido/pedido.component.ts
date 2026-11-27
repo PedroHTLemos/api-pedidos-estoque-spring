@@ -1,273 +1,196 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { filter, forkJoin, map, switchMap } from 'rxjs';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { MatTableModule } from '@angular/material/table';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { filter, finalize, switchMap } from 'rxjs';
 import { EmpresaService } from '../../services/empresa.service';
 import { FiltroPedido, PedidoService } from '../../services/pedido.service';
-import { ProdutoService } from '../../services/produto.service';
 import { Empresa } from '../../models/empresa.model';
-import { ItemPedidoRequest, Pedido, StatusPedido } from '../../models/pedido.model';
-import { Produto } from '../../models/produto.model';
-import { TAMANHO_MAXIMO_PAGINA } from '../../models/pagina.model';
+import { Pedido, StatusPedido } from '../../models/pedido.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
 import { ConfirmacaoService } from '../../shared/confirmacao/confirmacao.service';
-
-interface LinhaItem {
-  produtoId: number | null;
-  quantidade: number | null;
-}
+import { NotificacaoService } from '../../shared/notificacao/notificacao.service';
+import { PageHeaderComponent, Migalha } from '../../shared/page-header/page-header.component';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { StatusChipComponent, TipoStatus } from '../../shared/status-chip/status-chip.component';
+import { PedidoFormDialogComponent } from './pedido-form-dialog.component';
+import { PedidoDetalheDialogComponent, PedidoDetalheDialogData } from './pedido-detalhe-dialog.component';
 
 type SituacaoFiltro = 'todos' | StatusPedido;
 
 const TAMANHO_PAGINA = 20;
 
+const ROTULO_STATUS: Record<StatusPedido, { tipo: TipoStatus; texto: string }> = {
+  CONFIRMADO: { tipo: 'sucesso', texto: 'Confirmado' },
+  CANCELADO: { tipo: 'neutro', texto: 'Cancelado' }
+};
+
 @Component({
   selector: 'app-pedido',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    ReactiveFormsModule,
+    MatTableModule,
+    MatPaginatorModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatChipsModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+    PageHeaderComponent,
+    EmptyStateComponent,
+    StatusChipComponent
+  ],
   templateUrl: './pedido.component.html',
-  styleUrls: ['./pedido.component.css']
+  styleUrl: './pedido.component.css'
 })
 export class PedidoComponent implements OnInit {
 
+  private readonly pedidoService = inject(PedidoService);
+  private readonly empresaService = inject(EmpresaService);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmacao = inject(ConfirmacaoService);
+  private readonly notificacao = inject(NotificacaoService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  readonly colunas = ['numero', 'empresa', 'criadoEm', 'itens', 'total', 'status', 'criadoPor', 'acoes'];
+  readonly tamanhoPagina = TAMANHO_PAGINA;
+  readonly migalhas: Migalha[] = [{ rotulo: 'Operação' }, { rotulo: 'Pedidos' }];
+  readonly situacoes: { valor: SituacaoFiltro; rotulo: string }[] = [
+    { valor: 'todos', rotulo: 'Todos' },
+    { valor: 'CONFIRMADO', rotulo: 'Confirmados' },
+    { valor: 'CANCELADO', rotulo: 'Cancelados' }
+  ];
+
   readonly empresas = signal<Empresa[]>([]);
 
-  readonly empresaId = signal<number | null>(null);
-  readonly produtosDisponiveis = signal<Produto[]>([]);
-  readonly carregandoProdutos = signal(false);
-  readonly linhas = signal<LinhaItem[]>([]);
-  readonly salvando = signal(false);
-  readonly erro = signal('');
-
-  readonly total = computed(() =>
-    this.linhas().reduce((soma, linha) => soma + (this.subtotal(linha) ?? 0), 0));
-
-  readonly opcoesPorLinha = computed(() => {
-    const linhas = this.linhas();
-    const produtos = this.produtosDisponiveis();
-    return linhas.map((_, indice) => {
-      const ocupados = new Set(
-        linhas
-          .filter((_, i) => i !== indice)
-          .map(l => l.produtoId)
-          .filter((id): id is number => id !== null)
-      );
-      return produtos.filter(p => !ocupados.has(p.id));
-    });
+  readonly filtroForm = inject(FormBuilder).nonNullable.group({
+    empresaId: new FormControl<number | null>(null),
+    status: 'todos' as SituacaoFiltro
   });
+  private readonly filtro = signal<FiltroPedido>({});
 
-  readonly pedidos = signal<Pedido[]>([]);
-  filtroEmpresaId: number | null = null;
-  filtroStatus: SituacaoFiltro = 'todos';
+  readonly dados = signal<Pedido[]>([]);
   readonly pagina = signal(0);
-  readonly totalPaginas = signal(0);
-  readonly totalElementos = signal(0);
+  readonly total = signal(0);
   readonly carregando = signal(false);
-  readonly erroLista = signal('');
-  readonly pedidoExpandidoId = signal<number | null>(null);
   readonly cancelandoId = signal<number | null>(null);
 
-  constructor(
-    private empresaService: EmpresaService,
-    private produtoService: ProdutoService,
-    private pedidoService: PedidoService,
-    private confirmacao: ConfirmacaoService
-  ) {}
-
   ngOnInit(): void {
-    this.empresaService.listarTodas().subscribe(res => this.empresas.set(res));
-    this.carregarPedidos();
-  }
-
-  onEmpresaChange(id: number | null): void {
-    this.empresaId.set(id);
-    this.erro.set('');
-    if (id === null) {
-      this.produtosDisponiveis.set([]);
-      this.linhas.set([]);
-      return;
-    }
-    this.carregarProdutosDaEmpresa(id);
-  }
-
-  adicionarLinha(): void {
-    this.linhas.update(ls => [...ls, { produtoId: null, quantidade: 1 }]);
-  }
-
-  removerLinha(indice: number): void {
-    this.linhas.update(ls => ls.filter((_, i) => i !== indice));
-  }
-
-  atualizarLinha(indice: number, alteracao: Partial<LinhaItem>): void {
-    this.linhas.update(ls => ls.map((l, i) => i === indice ? { ...l, ...alteracao } : l));
-  }
-
-  produtoDaLinha(linha: LinhaItem): Produto | null {
-    return this.produtosDisponiveis().find(p => p.id === linha.produtoId) ?? null;
-  }
-
-  excedeEstoque(linha: LinhaItem): boolean {
-    const produto = this.produtoDaLinha(linha);
-    return produto !== null && linha.quantidade !== null && linha.quantidade > produto.estoque;
-  }
-
-  subtotal(linha: LinhaItem): number | null {
-    const produto = this.produtoDaLinha(linha);
-    if (!produto || linha.quantidade == null) return null;
-    return produto.preco * linha.quantidade;
-  }
-
-  salvarPedido(): void {
-    const itens = this.itensValidos();
-    const empresaId = this.empresaId();
-    if (empresaId === null || itens === null) {
-      this.erro.set('Selecione a empresa e, em cada item, um produto diferente com quantidade maior que zero.');
-      return;
-    }
-
-    this.salvando.set(true);
-    this.erro.set('');
-    this.pedidoService.criar({ empresaId, itens }).subscribe({
-      next: () => {
-        this.salvando.set(false);
-        this.empresaId.set(null);
-        this.produtosDisponiveis.set([]);
-        this.linhas.set([]);
-        this.pagina.set(0);
-        this.carregarPedidos();
-      },
-      error: (err: unknown) => {
-        this.salvando.set(false);
-        this.erro.set(mensagemDeErro(err, 'Não foi possível registrar o pedido.'));
-      }
+    this.empresaService.listarTodas().subscribe({
+      next: lista => this.empresas.set(lista),
+      error: (err: unknown) => this.notificacao.erro(mensagemDeErro(err, 'Não foi possível carregar as empresas.'))
     });
+    this.filtroForm.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.aplicarFiltro());
+    this.route.queryParamMap
+      .pipe(
+        filter(params => params.has('novo')),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        this.router.navigate([], { relativeTo: this.route, queryParams: { novo: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        this.novo();
+      });
+    this.carregar();
   }
 
   aplicarFiltro(): void {
+    const valores = this.filtroForm.getRawValue();
+    this.filtro.set({
+      empresaId: valores.empresaId ?? undefined,
+      status: valores.status === 'todos' ? undefined : valores.status
+    });
     this.pagina.set(0);
-    this.carregarPedidos();
+    this.carregar();
   }
 
   limparFiltro(): void {
-    this.filtroEmpresaId = null;
-    this.filtroStatus = 'todos';
-    this.pagina.set(0);
-    this.carregarPedidos();
+    this.filtroForm.reset({ empresaId: null, status: 'todos' }, { emitEvent: false });
+    this.aplicarFiltro();
   }
 
-  paginaAnterior(): void {
-    if (this.pagina() > 0) {
-      this.pagina.update(p => p - 1);
-      this.carregarPedidos();
-    }
+  onPage(evento: PageEvent): void {
+    this.pagina.set(evento.pageIndex);
+    this.carregar();
   }
 
-  proximaPagina(): void {
-    if (this.pagina() < this.totalPaginas() - 1) {
-      this.pagina.update(p => p + 1);
-      this.carregarPedidos();
-    }
+  rotuloStatus(status: StatusPedido): { tipo: TipoStatus; texto: string } {
+    return ROTULO_STATUS[status];
   }
 
-  alternarItens(pedido: Pedido): void {
-    this.pedidoExpandidoId.update(id => id === pedido.id ? null : pedido.id);
+  novo(): void {
+    this.dialog.open(PedidoFormDialogComponent, { width: '880px', autoFocus: 'first-tabbable' })
+      .afterClosed()
+      .subscribe(salvou => {
+        if (salvou) {
+          this.pagina.set(0);
+          this.carregar();
+        }
+      });
   }
 
-  cancelarPedido(pedido: Pedido): void {
-    this.erroLista.set('');
+  verItens(pedido: Pedido): void {
+    const data: PedidoDetalheDialogData = { pedido };
+    this.dialog.open(PedidoDetalheDialogComponent, { data, width: '720px', autoFocus: 'dialog' });
+  }
+
+  cancelar(pedido: Pedido): void {
     this.confirmacao.confirmar({
       titulo: 'Cancelar pedido',
-      mensagem: `Cancelar o pedido nº ${pedido.id}? O estoque dos itens será devolvido.`,
+      mensagem: `Cancelar o pedido #${pedido.id}? O estoque dos itens será devolvido.`,
       textoConfirmar: 'Cancelar pedido',
       perigo: true
     }).pipe(
       filter(confirmada => confirmada),
       switchMap(() => {
         this.cancelandoId.set(pedido.id);
-        return this.pedidoService.cancelar(pedido.id);
-      })
+        return this.pedidoService.cancelar(pedido.id).pipe(
+          finalize(() => this.cancelandoId.set(null))
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: atualizado => {
-        this.cancelandoId.set(null);
-        this.pedidos.update(ps => ps.map(p => p.id === atualizado.id ? atualizado : p));
+        this.dados.update(ps => ps.map(p => p.id === atualizado.id ? atualizado : p));
+        this.notificacao.sucesso(`Pedido #${atualizado.id} cancelado. Estoque devolvido.`);
       },
-      error: (err: unknown) => {
-        this.cancelandoId.set(null);
-        this.erroLista.set(mensagemDeErro(err, 'Não foi possível cancelar o pedido.'));
-      }
+      error: (err: unknown) => this.notificacao.erro(mensagemDeErro(err, 'Não foi possível cancelar o pedido.'))
     });
   }
 
-  private carregarProdutosDaEmpresa(empresaId: number): void {
-    const empresa = this.empresas().find(e => e.id === empresaId);
-    const fornecedorIds = empresa?.fornecedores.map(f => f.id) ?? [];
-
-    if (fornecedorIds.length === 0) {
-      this.produtosDisponiveis.set([]);
-      this.linhas.set([]);
-      return;
-    }
-
-    this.carregandoProdutos.set(true);
-    const consultas = fornecedorIds.map(fornecedorId =>
-      this.produtoService.listar(
-        { fornecedorId, ativo: true },
-        { page: 0, size: TAMANHO_MAXIMO_PAGINA, sort: 'nome,asc' }
-      ).pipe(map(res => res.conteudo))
-    );
-
-    forkJoin(consultas).subscribe({
-      next: listas => {
-        this.produtosDisponiveis.set(listas.flat().sort((a, b) => a.nome.localeCompare(b.nome)));
-        this.linhas.update(ls => ls.filter(l => l.produtoId === null || this.produtoDaLinha(l) !== null));
-        this.carregandoProdutos.set(false);
-      },
-      error: (err: unknown) => {
-        this.carregandoProdutos.set(false);
-        this.erro.set(mensagemDeErro(err, 'Não foi possível carregar os produtos da empresa.'));
-      }
-    });
-  }
-
-  private itensValidos(): ItemPedidoRequest[] | null {
-    const linhas = this.linhas();
-    const produtoIds = linhas.map(l => l.produtoId);
-    if (linhas.length === 0 || produtoIds.some(id => id === null)) return null;
-    if (new Set(produtoIds).size !== produtoIds.length) return null;
-
-    const itens: ItemPedidoRequest[] = [];
-    for (const linha of linhas) {
-      if (linha.produtoId === null || linha.quantidade === null || linha.quantidade < 1) return null;
-      itens.push({ produtoId: linha.produtoId, quantidade: linha.quantidade });
-    }
-    return itens;
-  }
-
-  private carregarPedidos(): void {
+  private carregar(): void {
     this.carregando.set(true);
-    this.pedidoService.listar(this.filtroAtual(), {
+    this.pedidoService.listar(this.filtro(), {
       page: this.pagina(),
       size: TAMANHO_PAGINA,
       sort: 'criadoEm,desc'
-    }).subscribe({
+    }).pipe(
+      finalize(() => this.carregando.set(false)),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: res => {
-        this.pedidos.set(res.conteudo);
+        this.dados.set(res.conteudo);
         this.pagina.set(res.pagina);
-        this.totalPaginas.set(res.totalPaginas);
-        this.totalElementos.set(res.totalElementos);
-        this.carregando.set(false);
+        this.total.set(res.totalElementos);
       },
-      error: (err: unknown) => {
-        this.carregando.set(false);
-        this.erroLista.set(mensagemDeErro(err, 'Não foi possível carregar os pedidos.'));
-      }
+      error: (err: unknown) => this.notificacao.erro(mensagemDeErro(err, 'Não foi possível carregar os pedidos.'))
     });
-  }
-
-  private filtroAtual(): FiltroPedido {
-    return {
-      empresaId: this.filtroEmpresaId ?? undefined,
-      status: this.filtroStatus === 'todos' ? undefined : this.filtroStatus
-    };
   }
 }

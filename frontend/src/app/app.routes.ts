@@ -17,32 +17,26 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        data: { titulo: 'Início' },
-        loadComponent: () => import('./components/home/home.component').then(m => m.HomeComponent)
+        loadComponent: () => import('./components/painel/painel.component').then(m => m.PainelComponent)
       },
       {
         path: 'empresas',
-        data: { titulo: 'Empresas' },
         loadComponent: () => import('./components/empresa/empresa.component').then(m => m.EmpresaComponent)
       },
       {
         path: 'fornecedores',
-        data: { titulo: 'Fornecedores' },
         loadComponent: () => import('./components/fornecedor/fornecedor.component').then(m => m.FornecedorComponent)
       },
       {
         path: 'relacoes',
-        data: { titulo: 'Relações' },
         loadComponent: () => import('./components/empresa-fornecedor/empresa-fornecedor.component').then(m => m.EmpresaFornecedorComponent)
       },
       {
         path: 'produtos',
-        data: { titulo: 'Produtos' },
         loadComponent: () => import('./components/produto/produto.component').then(m => m.ProdutoComponent)
       },
       {
         path: 'pedidos',
-        data: { titulo: 'Pedidos' },
         loadComponent: () => import('./components/pedido/pedido.component').then(m => m.PedidoComponent)
       }
     ]

@@ -1,0 +1,129 @@
+<app-page-header titulo="Painel" subtitulo="Cadastros, estoque e pedidos do mês em um só lugar." />
+
+@let d = dados();
+
+<section class="indicadores" aria-label="Indicadores">
+  <article class="nx-cartao indicador">
+    <span class="rotulo">Empresas ativas</span>
+    @if (carregando()) {
+      <span class="esqueleto valor-esqueleto"></span>
+    } @else {
+      <strong class="valor" data-teste="empresas">{{ d?.empresas ?? '—' }}</strong>
+    }
+  </article>
+
+  <article class="nx-cartao indicador">
+    <span class="rotulo">Fornecedores</span>
+    @if (carregando()) {
+      <span class="esqueleto valor-esqueleto"></span>
+    } @else {
+      <strong class="valor" data-teste="fornecedores">{{ d ? d.fornecedores.total : '—' }}</strong>
+      <span class="detalhe">{{ d ? d.fornecedores.pessoasFisicas : 0 }} {{ rotuloPessoasFisicas() }}</span>
+    }
+  </article>
+
+  <article class="nx-cartao indicador">
+    <span class="rotulo">Produtos ativos</span>
+    @if (carregando()) {
+      <span class="esqueleto valor-esqueleto"></span>
+    } @else {
+      <strong class="valor" data-teste="produtos">{{ d ? d.produtos.ativos : '—' }}</strong>
+      <span class="detalhe" [class.alerta-sem-estoque]="semEstoque() > 0" data-teste="sem-estoque">
+        {{ semEstoque() }} sem estoque
+      </span>
+    }
+  </article>
+
+  <article class="nx-cartao indicador">
+    <span class="rotulo">Pedidos no mês</span>
+    @if (carregando()) {
+      <span class="esqueleto valor-esqueleto"></span>
+    } @else {
+      <strong class="valor" data-teste="pedidos">{{ d ? d.pedidosNoMes.quantidade : '—' }}</strong>
+      <span class="detalhe" data-teste="faturado">
+        {{ (d ? d.pedidosNoMes.faturado : 0) | currency: 'BRL' }} faturados
+      </span>
+    }
+  </article>
+</section>
+
+<section class="grade">
+  <article class="nx-cartao">
+    <header class="cabecalho-cartao">
+      <h2>Estoque crítico</h2>
+      <a class="link" routerLink="/produtos">Ver produtos</a>
+    </header>
+
+    @if (carregando()) {
+      <div class="esqueleto-linhas">
+        <span class="esqueleto"></span>
+        <span class="esqueleto"></span>
+        <span class="esqueleto"></span>
+      </div>
+    } @else if (estoqueCritico().length === 0) {
+      <app-empty-state icone="inventory_2" mensagem="Nenhum produto com estoque baixo."
+                       descricao="Produtos ativos com até 5 unidades aparecem aqui." />
+    } @else {
+      <div class="rolagem"><table mat-table [dataSource]="estoqueCritico()" class="nx-tabela">
+        <ng-container matColumnDef="produto">
+          <th mat-header-cell *matHeaderCellDef>Produto</th>
+          <td mat-cell *matCellDef="let p">
+            <span class="nome-produto">{{ p.nome }}</span>
+            <span class="nx-secundario">{{ p.sku }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="fornecedor">
+          <th mat-header-cell *matHeaderCellDef>Fornecedor</th>
+          <td mat-cell *matCellDef="let p">{{ p.fornecedor }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="estoque">
+          <th mat-header-cell *matHeaderCellDef class="nx-numero">Estoque</th>
+          <td mat-cell *matCellDef="let p" class="nx-numero">
+            <app-estoque-chip [estoque]="p.estoque" />
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="colunasEstoque"></tr>
+        <tr mat-row *matRowDef="let linha; columns: colunasEstoque"></tr>
+      </table></div>
+    }
+  </article>
+
+  <article class="nx-cartao">
+    <header class="cabecalho-cartao">
+      <h2>Pedidos recentes</h2>
+      <a class="link" routerLink="/pedidos">Ver todos</a>
+    </header>
+
+    @if (carregando()) {
+      <div class="esqueleto-linhas">
+        <span class="esqueleto"></span>
+        <span class="esqueleto"></span>
+        <span class="esqueleto"></span>
+      </div>
+    } @else if (pedidosRecentes().length === 0) {
+      <app-empty-state icone="receipt_long" mensagem="Nenhum pedido registrado."
+                       descricao="Os pedidos confirmados e cancelados aparecem aqui." />
+    } @else {
+      <ul class="lista">
+        @for (pedido of pedidosRecentes(); track pedido.id) {
+          <li>
+            <div class="pedido-texto">
+              <span class="pedido-titulo">#{{ pedido.id }} · {{ pedido.empresa }}</span>
+              <span class="nx-secundario">
+                {{ pedido.quantidadeItens }} {{ pedido.quantidadeItens === 1 ? 'item' : 'itens' }}
+                · {{ pedido.criadoEm | date: 'dd/MM, HH:mm' }}
+              </span>
+            </div>
+            <div class="pedido-valor">
+              <span class="total">{{ pedido.total | currency: 'BRL' }}</span>
+              <app-status-chip [tipo]="statusDe(pedido).tipo" [texto]="statusDe(pedido).texto" />
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </article>
+</section>

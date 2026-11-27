@@ -3,43 +3,49 @@
                [mode]="telaEstreita() ? 'over' : 'side'"
                [opened]="menuAberto()"
                (closedStart)="fecharMenu()">
-    <div class="marca">
-      <span class="material-symbols-outlined">inventory</span>
-      <span>Nexus Gestão</span>
+    <div class="menu-conteudo">
+      <div class="menu-topo">
+        <app-logo variante="clara" />
+      </div>
+
+      <nav class="navegacao" aria-label="Principal">
+        @for (grupo of grupos; track grupo.titulo) {
+          <p class="grupo">{{ grupo.titulo }}</p>
+          @for (item of grupo.itens; track item.rota) {
+            <a class="item"
+               [routerLink]="item.rota"
+               routerLinkActive="ativo"
+               [routerLinkActiveOptions]="{ exact: item.exato ?? false }">
+              <span class="material-symbols-outlined icone" aria-hidden="true">{{ item.icone }}</span>
+              <span>{{ item.rotulo }}</span>
+            </a>
+          }
+        }
+      </nav>
+
+      <div class="usuario">
+        <span class="avatar" aria-hidden="true">{{ iniciais }}</span>
+        <span class="email" [title]="email">{{ email }}</span>
+        <button mat-icon-button type="button" class="sair" aria-label="Sair" title="Sair" (click)="sair()">
+          <span class="material-symbols-outlined">logout</span>
+        </button>
+      </div>
     </div>
-    <mat-nav-list>
-      @for (item of itens; track item.rota) {
-        <a mat-list-item
-           [routerLink]="item.rota"
-           routerLinkActive="ativo"
-           [routerLinkActiveOptions]="{ exact: item.rota === '/' }">
-          <mat-icon matListItemIcon>{{ item.icone }}</mat-icon>
-          <span matListItemTitle>{{ item.rotulo }}</span>
-        </a>
-      }
-    </mat-nav-list>
   </mat-sidenav>
 
   <mat-sidenav-content>
-    <mat-toolbar class="barra">
+    <header class="barra">
       @if (telaEstreita()) {
         <button mat-icon-button type="button" aria-label="Abrir menu" (click)="alternarMenu()">
-          <mat-icon>menu</mat-icon>
+          <span class="material-symbols-outlined">menu</span>
         </button>
       }
-      <span class="titulo">{{ titulo() }}</span>
       <span class="espaco"></span>
-      <button mat-icon-button type="button" aria-label="Conta" [matMenuTriggerFor]="conta">
-        <mat-icon>account_circle</mat-icon>
-      </button>
-      <mat-menu #conta="matMenu">
-        <div class="conta-email">{{ email ?? 'Conta' }}</div>
-        <button mat-menu-item type="button" (click)="sair()">
-          <mat-icon>logout</mat-icon>
-          <span>Sair</span>
-        </button>
-      </mat-menu>
-    </mat-toolbar>
+      <a mat-flat-button color="primary" routerLink="/pedidos" [queryParams]="{ novo: 1 }">
+        <span class="material-symbols-outlined">add</span>
+        Novo pedido
+      </a>
+    </header>
 
     <main class="conteudo">
       <router-outlet />

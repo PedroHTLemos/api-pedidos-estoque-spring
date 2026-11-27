@@ -1,178 +1,124 @@
-<div class="legado">
+<app-page-header titulo="Produtos"
+                 subtitulo="Itens fornecidos pelos fornecedores, com preço e saldo de estoque."
+                 [migalhas]="migalhas">
+  <button acoes mat-flat-button color="primary" type="button" (click)="novo()">
+    <span class="material-symbols-outlined">add</span>
+    Novo produto
+  </button>
+</app-page-header>
 
-  <div class="card">
-    <h2>{{ editando() ? 'Editar Produto' : 'Cadastro de Produto' }}</h2>
+<section class="nx-cartao cartao">
+  <form class="filtros" [formGroup]="filtroForm" (ngSubmit)="aplicarFiltro()">
+    <div class="campos">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="nome" placeholder="Ex.: Parafuso">
+      </mat-form-field>
 
-    <div class="alert-error" *ngIf="erro()">{{ erro() }}</div>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>SKU</mat-label>
+        <input matInput formControlName="sku" placeholder="Começa com">
+      </mat-form-field>
 
-    <form (ngSubmit)="salvarProduto()">
-
-      <div class="form-grid">
-        <input type="text" placeholder="SKU"
-               [ngModel]="produtoForm().sku"
-               (ngModelChange)="atualizarCampo('sku', $event)"
-               name="sku"
-               [disabled]="editando()"
-               required>
-
-        <input type="text" placeholder="Nome"
-               [ngModel]="produtoForm().nome"
-               (ngModelChange)="atualizarCampo('nome', $event)"
-               name="nome"
-               required>
-
-        <input type="number" placeholder="Preço" min="0" step="0.01"
-               [ngModel]="produtoForm().preco"
-               (ngModelChange)="atualizarCampo('preco', $event)"
-               name="preco"
-               required>
-
-        <select [ngModel]="produtoForm().fornecedorId"
-                (ngModelChange)="atualizarCampo('fornecedorId', $event)"
-                name="fornecedorId"
-                [disabled]="editando()"
-                required>
-          <option [ngValue]="null">-- Fornecedor --</option>
-          <option *ngFor="let f of fornecedores()" [ngValue]="f.id">
-            {{ f.nome }} - {{ f.cpfCnpj | documento }}
-          </option>
-        </select>
-
-        <label *ngIf="editando()" class="checkbox">
-          <input type="checkbox"
-                 [ngModel]="produtoForm().ativo"
-                 (ngModelChange)="atualizarCampo('ativo', $event)"
-                 name="ativo">
-          Ativo
-        </label>
-      </div>
-
-      <div class="button-group">
-        <button type="submit" class="btn-primary">
-          {{ editando() ? 'Atualizar' : 'Salvar' }}
-        </button>
-        <button type="button" class="btn-secondary" *ngIf="editando()" (click)="resetForm()">Cancelar</button>
-      </div>
-
-    </form>
-  </div>
-
-  <div class="card">
-    <h2>Lista de Produtos</h2>
-
-    <div class="alert-error" *ngIf="erroLista()">{{ erroLista() }}</div>
-
-    <div class="filtros">
-      <input type="text" placeholder="Filtrar por Nome" [(ngModel)]="filtroNome" name="filtroNome">
-      <input type="text" placeholder="Filtrar por SKU" [(ngModel)]="filtroSku" name="filtroSku">
-      <select [(ngModel)]="filtroFornecedorId" name="filtroFornecedorId">
-        <option [ngValue]="null">Todos os fornecedores</option>
-        <option *ngFor="let f of fornecedores()" [ngValue]="f.id">{{ f.nome }}</option>
-      </select>
-      <select [(ngModel)]="filtroSituacao" name="filtroSituacao">
-        <option value="todos">Todos</option>
-        <option value="ativos">Ativos</option>
-        <option value="inativos">Inativos</option>
-      </select>
-      <button type="button" (click)="aplicarFiltro()" class="btn-primary">Filtrar</button>
-      <button type="button" (click)="limparFiltro()" class="btn-secondary">Limpar</button>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Fornecedor</mat-label>
+        <mat-select formControlName="fornecedorId">
+          <mat-option [value]="null">Todos os fornecedores</mat-option>
+          @for (fornecedor of fornecedores(); track fornecedor.id) {
+            <mat-option [value]="fornecedor.id">{{ fornecedor.nome }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
     </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th>SKU</th>
-          <th>Nome</th>
-          <th>Fornecedor</th>
-          <th>Preço</th>
-          <th>Estoque</th>
-          <th>Situação</th>
-          <th>Ações</th>
-        </tr>
-      </thead>
-      <tbody>
-        <ng-container *ngFor="let p of produtos()">
-          <tr>
-            <td>{{ p.sku }}</td>
-            <td>{{ p.nome }}</td>
-            <td>{{ p.fornecedor.nome }}</td>
-            <td>{{ p.preco | currency }}</td>
-            <td [class.estoque-zerado]="p.estoque === 0">{{ p.estoque }}</td>
-            <td>{{ p.ativo ? 'Ativo' : 'Inativo' }}</td>
-            <td class="acoes">
-              <button class="btn-edit" (click)="editarProduto(p)">Editar</button>
-              <button class="btn-secondary" (click)="abrirEntrada(p)">Entrada</button>
-              <button class="btn-secondary" (click)="alternarMovimentacoes(p)">Movimentações</button>
-              <button class="btn-delete" *ngIf="p.ativo" (click)="desativarProduto(p)">Desativar</button>
-            </td>
-          </tr>
-
-          <tr *ngIf="entradaProdutoId() === p.id" class="linha-painel">
-            <td colspan="7">
-              <div class="entrada">
-                <input type="number" min="1" step="1" placeholder="Quantidade"
-                       [(ngModel)]="entradaQuantidade" name="entradaQuantidade">
-                <input type="text" placeholder="Observação" maxlength="255"
-                       [(ngModel)]="entradaObservacao" name="entradaObservacao">
-                <button type="button" class="btn-primary"
-                        [disabled]="salvandoEntrada() || entradaQuantidade == null || entradaQuantidade < 1"
-                        (click)="registrarEntrada(p)">Registrar entrada</button>
-                <button type="button" class="btn-secondary" (click)="fecharEntrada()">Cancelar</button>
-              </div>
-              <div class="alert-error" *ngIf="entradaErro()">{{ entradaErro() }}</div>
-            </td>
-          </tr>
-
-          <tr *ngIf="movimentacoesProdutoId() === p.id" class="linha-painel">
-            <td colspan="7">
-              <p *ngIf="carregandoMovimentacoes()">Carregando movimentações...</p>
-
-              <table *ngIf="!carregandoMovimentacoes()">
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th>Tipo</th>
-                    <th>Quantidade</th>
-                    <th>Saldo após</th>
-                    <th>Nº do pedido</th>
-                    <th>Usuário</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngFor="let m of movimentacoes()">
-                    <td>{{ m.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
-                    <td>{{ rotulosTipo[m.tipo] }}</td>
-                    <td>{{ m.quantidade }}</td>
-                    <td>{{ m.saldoApos }}</td>
-                    <td>{{ m.pedidoId ?? '—' }}</td>
-                    <td>{{ m.usuario }}</td>
-                  </tr>
-                  <tr *ngIf="movimentacoes().length === 0">
-                    <td colspan="6">Nenhuma movimentação registrada.</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div class="paginacao" *ngIf="!carregandoMovimentacoes()">
-                <button type="button" class="btn-secondary" (click)="movAnterior()" [disabled]="movPagina() === 0">Anterior</button>
-                <span>Página {{ movPagina() + 1 }} de {{ movTotalPaginas() || 1 }}</span>
-                <button type="button" class="btn-secondary" (click)="movProxima()" [disabled]="movPagina() >= movTotalPaginas() - 1">Próxima</button>
-              </div>
-            </td>
-          </tr>
-        </ng-container>
-
-        <tr *ngIf="!carregando() && produtos().length === 0">
-          <td colspan="7">Nenhum produto encontrado.</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="paginacao">
-      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina() === 0">Anterior</button>
-      <span>Página {{ pagina() + 1 }} de {{ totalPaginas() || 1 }} · {{ totalElementos() }} registro(s)</span>
-      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina() >= totalPaginas() - 1">Próxima</button>
+    <div class="acoes-filtro">
+      <button mat-flat-button type="submit">Filtrar</button>
+      <button mat-stroked-button type="button" (click)="limparFiltro()">Limpar</button>
     </div>
-  </div>
 
-</div>
+    <mat-chip-listbox formControlName="situacao" aria-label="Filtrar por situação" class="situacao">
+      @for (situacao of situacoes; track situacao.valor) {
+        <mat-chip-option [value]="situacao.valor">{{ situacao.rotulo }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+  </form>
+
+  <mat-progress-bar mode="indeterminate" [style.visibility]="carregando() ? 'visible' : 'hidden'" />
+
+  @if (!carregando() && dados().length === 0) {
+    <app-empty-state icone="inventory_2" mensagem="Nenhum produto encontrado."
+                     descricao="Ajuste os filtros ou cadastre um novo produto.">
+      <button mat-stroked-button type="button" (click)="novo()">Cadastrar produto</button>
+    </app-empty-state>
+  } @else {
+    <div class="rolagem"><table mat-table [dataSource]="dados()" class="nx-tabela">
+      <ng-container matColumnDef="sku">
+        <th mat-header-cell *matHeaderCellDef>SKU</th>
+        <td mat-cell *matCellDef="let p" class="codigo">{{ p.sku }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="nome">
+        <th mat-header-cell *matHeaderCellDef>Nome</th>
+        <td mat-cell *matCellDef="let p" class="nx-principal">{{ p.nome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="fornecedor">
+        <th mat-header-cell *matHeaderCellDef>Fornecedor</th>
+        <td mat-cell *matCellDef="let p">{{ p.fornecedor.nome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="preco">
+        <th mat-header-cell *matHeaderCellDef class="nx-numero">Preço</th>
+        <td mat-cell *matCellDef="let p" class="nx-numero">{{ p.preco | currency: 'BRL' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="estoque">
+        <th mat-header-cell *matHeaderCellDef class="nx-numero">Estoque</th>
+        <td mat-cell *matCellDef="let p" class="nx-numero">
+          <app-estoque-chip [estoque]="p.estoque" />
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="situacao">
+        <th mat-header-cell *matHeaderCellDef>Situação</th>
+        <td mat-cell *matCellDef="let p">
+          @if (p.ativo) {
+            <app-status-chip tipo="sucesso" texto="Ativo" />
+          } @else {
+            <app-status-chip tipo="neutro" texto="Inativo" />
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef class="nx-acoes-tabela">Ações</th>
+        <td mat-cell *matCellDef="let p" class="nx-acoes-tabela">
+          <button mat-icon-button type="button" matTooltip="Editar" [attr.aria-label]="'Editar ' + p.nome" (click)="editar(p)">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          <button mat-icon-button type="button" matTooltip="Registrar entrada" [attr.aria-label]="'Registrar entrada de ' + p.nome" (click)="registrarEntrada(p)">
+            <span class="material-symbols-outlined">add_box</span>
+          </button>
+          <button mat-icon-button type="button" matTooltip="Movimentações" [attr.aria-label]="'Movimentações de ' + p.nome" (click)="verMovimentacoes(p)">
+            <span class="material-symbols-outlined">history</span>
+          </button>
+          @if (p.ativo) {
+            <button mat-icon-button type="button" matTooltip="Desativar" [attr.aria-label]="'Desativar ' + p.nome" class="perigo" (click)="desativar(p)">
+              <span class="material-symbols-outlined">block</span>
+            </button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let linha; columns: colunas"></tr>
+    </table></div>
+  }
+
+  <mat-paginator [length]="total()"
+                 [pageSize]="tamanhoPagina"
+                 [pageIndex]="pagina()"
+                 [hidePageSize]="true"
+                 [showFirstLastButtons]="true"
+                 (page)="onPage($event)" />
+</section>

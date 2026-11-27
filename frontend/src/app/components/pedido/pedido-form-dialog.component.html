@@ -1,0 +1,108 @@
+<h2 mat-dialog-title>Novo pedido</h2>
+
+<mat-dialog-content>
+  @if (salvando() || carregandoProdutos()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (erro()) {
+    <div class="alerta" role="alert">{{ erro() }}</div>
+  }
+
+  <mat-form-field appearance="outline" class="campo-empresa">
+    <mat-label>Empresa</mat-label>
+    <mat-select [formControl]="empresaControl">
+      @for (empresa of empresas(); track empresa.id) {
+        <mat-option [value]="empresa.id">{{ empresa.nomeFantasia }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  @if (semVinculos()) {
+    <app-empty-state icone="link_off"
+                     mensagem="Esta empresa não tem fornecedores vinculados."
+                     descricao="Sem fornecedores vinculados não há produtos disponíveis para o pedido. Vincule fornecedores para continuar.">
+      <a mat-stroked-button routerLink="/relacoes" (click)="fechar()">Ir para Vínculos</a>
+    </app-empty-state>
+  } @else if (semProdutos()) {
+    <app-empty-state icone="inventory_2"
+                     mensagem="Nenhum produto ativo dos fornecedores desta empresa."
+                     descricao="Os fornecedores vinculados não têm produtos ativos. Cadastre produtos para eles ou revise os vínculos.">
+      <a mat-stroked-button routerLink="/relacoes" (click)="fechar()">Ir para Vínculos</a>
+    </app-empty-state>
+  } @else if (empresaId() !== null) {
+    @if (linhas().length === 0) {
+      <p class="dica">Adicione os produtos e as quantidades do pedido.</p>
+    } @else {
+      <div class="rolagem">
+      <table class="itens">
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th class="numero">Qtd.</th>
+            <th class="numero">Preço</th>
+            <th class="numero">Estoque</th>
+            <th class="numero">Subtotal</th>
+            <th><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (linha of linhas(); track $index; let i = $index) {
+            <tr>
+              <td class="produto">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Produto</mat-label>
+                  <mat-select [value]="linha.produtoId" (valueChange)="atualizarLinha(i, { produtoId: $event })">
+                    @for (produto of opcoesPorLinha()[i]; track produto.id) {
+                      <mat-option [value]="produto.id">{{ produto.sku }} · {{ produto.nome }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </td>
+              <td class="numero">
+                <input class="quantidade" type="number" min="1" step="1" aria-label="Quantidade"
+                       [class.excede]="excedeEstoque(linha)"
+                       [value]="linha.quantidade ?? ''"
+                       (input)="alterarQuantidade(i, $event)">
+              </td>
+              <td class="numero">{{ produtoDaLinha(linha)?.preco | currency: 'BRL' }}</td>
+              <td class="numero">
+                @if (produtoDaLinha(linha); as produto) {
+                  <app-estoque-chip [estoque]="produto.estoque" />
+                } @else {
+                  —
+                }
+              </td>
+              <td class="numero">{{ (subtotal(linha) | currency: 'BRL') ?? '—' }}</td>
+              <td class="acao">
+                <button mat-icon-button type="button" aria-label="Remover item" (click)="removerLinha(i)">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      </div>
+    }
+
+    <div class="rodape-itens">
+      <button mat-stroked-button type="button" (click)="adicionarLinha()"
+              [disabled]="produtosDisponiveis().length === 0">
+        <span class="material-symbols-outlined">add</span>
+        Adicionar item
+      </button>
+      <p class="total">
+        Total estimado <strong>{{ total() | currency: 'BRL' }}</strong>
+        <span class="nota">o preço é confirmado pelo servidor</span>
+      </p>
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="false">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" (click)="salvar()" [disabled]="salvando()">
+    Confirmar pedido
+  </button>
+</mat-dialog-actions>

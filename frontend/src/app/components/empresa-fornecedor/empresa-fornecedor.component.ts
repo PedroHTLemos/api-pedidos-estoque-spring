@@ -2,7 +2,6 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -28,7 +27,6 @@ import { pesquisaCorresponde } from '../../shared/busca/busca';
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    MatCardModule,
     MatAutocompleteModule,
     MatFormFieldModule,
     MatInputModule,

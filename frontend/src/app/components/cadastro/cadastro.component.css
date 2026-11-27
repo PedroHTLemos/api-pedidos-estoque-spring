@@ -1,50 +1,67 @@
-.fundo {
+.pagina-auth {
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
   min-height: 100vh;
+  background: #ffffff;
+}
+
+.painel-marca {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 48px;
+  box-sizing: border-box;
+  background: #0f172a;
+}
+
+.painel-marca h2 {
+  margin: 0;
+  max-width: 420px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+}
+
+.area-formulario {
   display: grid;
   place-items: center;
-  padding: 24px 16px;
+  padding: 32px 24px;
   box-sizing: border-box;
-  background:
-    radial-gradient(circle at top left, rgba(79, 70, 229, 0.12), transparent 45%),
-    linear-gradient(160deg, #eef2ff 0%, #f8fafc 60%, #e0f2fe 100%);
 }
 
-.cartao {
+.bloco {
   width: 100%;
-  max-width: 400px;
-  padding: 32px;
-  box-sizing: border-box;
-  border-radius: var(--raio);
-  box-shadow: var(--sombra-card);
+  max-width: 380px;
 }
 
-.marca {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--cor-primaria);
-  margin-bottom: 20px;
+.logo-topo {
+  display: none;
+  margin-bottom: 32px;
 }
 
 h1 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #0f172a;
 }
 
 .subtitulo {
-  margin: 4px 0 20px;
-  color: var(--cor-texto-secundario);
+  margin: 6px 0 0;
   font-size: 14px;
+  line-height: 1.5;
+  color: #64748b;
 }
 
 form {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  margin-top: 24px;
 }
 
 mat-form-field {
@@ -53,8 +70,7 @@ mat-form-field {
 
 .enviar {
   width: 100%;
-  height: 44px;
-  margin-top: 4px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -64,9 +80,9 @@ mat-form-field {
 .alerta {
   margin-bottom: 16px;
   padding: 10px 12px;
-  border-radius: var(--raio-pequeno);
+  border-radius: 8px;
   background: #fee2e2;
-  color: #991b1b;
+  color: #b91c1c;
   font-size: 14px;
 }
 
@@ -74,11 +90,28 @@ mat-form-field {
   margin: 20px 0 0;
   text-align: center;
   font-size: 14px;
-  color: var(--cor-texto-secundario);
+  color: #64748b;
 }
 
 .rodape a {
-  color: var(--cor-primaria);
   font-weight: 600;
-  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .pagina-auth {
+    grid-template-columns: 1fr;
+  }
+
+  .painel-marca {
+    display: none;
+  }
+
+  .logo-topo {
+    display: block;
+  }
+
+  .area-formulario {
+    place-items: start center;
+    padding: 48px 16px 32px;
+  }
 }

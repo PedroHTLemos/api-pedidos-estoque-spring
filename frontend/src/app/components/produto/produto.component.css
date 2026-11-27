@@ -1,63 +1,42 @@
-.form-grid {
-  align-items: center;
-}
-
-.checkbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
+.cartao {
+  padding: 16px 20px 8px;
 }
 
 .filtros {
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 15px;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
-.acoes {
-  white-space: nowrap;
+.campos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.acoes button {
-  margin: 0 4px 4px 0;
-  padding: 6px 10px;
-}
-
-.linha-painel td {
-  background: #F9FAFB;
-}
-
-.entrada {
+.acoes-filtro {
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
-.entrada input[type="number"] {
-  width: 140px;
+.situacao {
+  align-self: flex-start;
 }
 
-.entrada input[type="text"] {
-  flex: 1;
-  min-width: 200px;
+.codigo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: #334155;
 }
 
-.estoque-zerado {
-  color: var(--cor-perigo);
-  font-weight: 700;
+.perigo {
+  color: var(--cor-erro);
 }
 
-.paginacao {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-top: 15px;
-}
-
-.paginacao button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+@media (max-width: 900px) {
+  .campos {
+    grid-template-columns: 1fr;
+  }
 }

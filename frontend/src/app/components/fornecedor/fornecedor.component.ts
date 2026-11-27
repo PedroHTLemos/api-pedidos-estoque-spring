@@ -10,7 +10,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatCardModule } from '@angular/material/card';
 import { filter, finalize, switchMap } from 'rxjs';
 import { FornecedorService } from '../../services/fornecedor.service';
 import { Fornecedor } from '../../models/fornecedor.model';
@@ -41,7 +40,6 @@ const TAMANHO_PAGINA = 20;
     MatInputModule,
     MatTooltipModule,
     MatProgressBarModule,
-    MatCardModule,
     DocumentoPipe,
     CepPipe,
     PageHeaderComponent,

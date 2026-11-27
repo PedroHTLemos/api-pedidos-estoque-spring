@@ -1,0 +1,62 @@
+<h2 mat-dialog-title>Movimentações</h2>
+
+<mat-dialog-content>
+  <div class="resumo">
+    <div>
+      <span class="nome">{{ produto.nome }}</span>
+      <span class="sku">{{ produto.sku }}</span>
+    </div>
+    <app-estoque-chip [estoque]="produto.estoque" />
+  </div>
+
+  <mat-progress-bar mode="indeterminate" [style.visibility]="carregando() ? 'visible' : 'hidden'" />
+
+  @if (!carregando() && movimentacoes().length === 0) {
+    <p class="vazio">Nenhuma movimentação registrada para este produto.</p>
+  } @else {
+    <div class="rolagem"><table mat-table [dataSource]="movimentacoes()" class="nx-tabela">
+      <ng-container matColumnDef="criadoEm">
+        <th mat-header-cell *matHeaderCellDef>Data</th>
+        <td mat-cell *matCellDef="let m">{{ m.criadoEm | date: 'dd/MM/yyyy, HH:mm' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="tipo">
+        <th mat-header-cell *matHeaderCellDef>Tipo</th>
+        <td mat-cell *matCellDef="let m">{{ rotuloTipo(m.tipo) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="quantidade">
+        <th mat-header-cell *matHeaderCellDef class="nx-numero">Qtd.</th>
+        <td mat-cell *matCellDef="let m" class="nx-numero">{{ m.quantidade }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="saldoApos">
+        <th mat-header-cell *matHeaderCellDef class="nx-numero">Saldo após</th>
+        <td mat-cell *matCellDef="let m" class="nx-numero">{{ m.saldoApos }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="pedido">
+        <th mat-header-cell *matHeaderCellDef>Pedido</th>
+        <td mat-cell *matCellDef="let m">{{ m.pedidoId ? '#' + m.pedidoId : '—' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="usuario">
+        <th mat-header-cell *matHeaderCellDef>Usuário</th>
+        <td mat-cell *matCellDef="let m" class="usuario">{{ m.usuario }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let linha; columns: colunas"></tr>
+    </table></div>
+  }
+
+  <mat-paginator [length]="total()"
+                 [pageSize]="tamanhoPagina"
+                 [pageIndex]="pagina()"
+                 [hidePageSize]="true"
+                 (page)="onPage($event)" />
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="null">Fechar</button>
+</mat-dialog-actions>

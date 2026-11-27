@@ -1,5 +1,19 @@
 <header class="cabecalho">
   <div class="textos">
+    @if (migalhas().length) {
+      <nav aria-label="Você está em" class="migalhas">
+        @for (migalha of migalhas(); track $index; let ultima = $last) {
+          @if (migalha.rota && !ultima) {
+            <a [routerLink]="migalha.rota">{{ migalha.rotulo }}</a>
+          } @else {
+            <span>{{ migalha.rotulo }}</span>
+          }
+          @if (!ultima) {
+            <span class="separador">/</span>
+          }
+        }
+      </nav>
+    }
     <h1>{{ titulo() }}</h1>
     @if (subtitulo()) {
       <p>{{ subtitulo() }}</p>

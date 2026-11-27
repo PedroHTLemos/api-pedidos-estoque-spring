@@ -6,8 +6,6 @@
 }
 
 .cartao {
-  border-radius: var(--raio);
-  box-shadow: var(--sombra-card);
   padding: 20px;
 }
 

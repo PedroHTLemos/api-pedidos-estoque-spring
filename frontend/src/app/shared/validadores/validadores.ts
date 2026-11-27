@@ -63,5 +63,7 @@ export function mensagemDeValidacao(controle: AbstractControl | null): string {
   if (erros['cnpj']) return 'CNPJ inválido.';
   if (erros['documento']) return 'CPF ou CNPJ inválido.';
   if (erros['dataFutura']) return 'A data não pode estar no futuro.';
+  if (erros['min']) return `Informe um valor maior ou igual a ${erros['min'].min}.`;
+  if (erros['pattern']) return 'Use apenas números inteiros.';
   return 'Valor inválido.';
 }

@@ -1,45 +1,52 @@
-<main class="fundo">
-  <mat-card appearance="outlined" class="cartao">
-    <div class="marca">
-      <span class="material-symbols-outlined">inventory</span>
-      <span>Nexus Gestão</span>
+<main class="pagina-auth">
+  <aside class="painel-marca">
+    <app-logo variante="clara" />
+    <h2>Crie sua conta e comece a organizar empresas, fornecedores e pedidos.</h2>
+  </aside>
+
+  <section class="area-formulario">
+    <div class="bloco">
+      <div class="logo-topo">
+        <app-logo />
+      </div>
+
+      <h1>Criar conta</h1>
+      <p class="subtitulo">Cadastre-se para acessar o sistema.</p>
+
+      @if (erro()) {
+        <div class="alerta" role="alert">{{ erro() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="cadastrar()" novalidate>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Nome</mat-label>
+          <input matInput formControlName="nome" autocomplete="name">
+          <mat-error>{{ mensagemDe(form.controls.nome) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>E-mail</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="username">
+          <mat-error>{{ mensagemDe(form.controls.email) }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Senha</mat-label>
+          <input matInput type="password" formControlName="senha" autocomplete="new-password">
+          <mat-error>{{ mensagemDe(form.controls.senha) }}</mat-error>
+        </mat-form-field>
+
+        <button mat-flat-button color="primary" type="submit" class="enviar" [disabled]="carregando()">
+          @if (carregando()) {
+            <mat-spinner diameter="20" />
+            <span>Cadastrando...</span>
+          } @else {
+            <span>Cadastrar</span>
+          }
+        </button>
+      </form>
+
+      <p class="rodape">Já tem conta? <a routerLink="/login">Entrar</a></p>
     </div>
-    <h1>Criar conta</h1>
-    <p class="subtitulo">Cadastre-se para acessar o sistema.</p>
-
-    @if (erro()) {
-      <div class="alerta" role="alert">{{ erro() }}</div>
-    }
-
-    <form [formGroup]="form" (ngSubmit)="cadastrar()" novalidate>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Nome</mat-label>
-        <input matInput formControlName="nome" autocomplete="name">
-        <mat-error>{{ mensagemDe(form.controls.nome) }}</mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>E-mail</mat-label>
-        <input matInput type="email" formControlName="email" autocomplete="username">
-        <mat-error>{{ mensagemDe(form.controls.email) }}</mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Senha</mat-label>
-        <input matInput type="password" formControlName="senha" autocomplete="new-password">
-        <mat-error>{{ mensagemDe(form.controls.senha) }}</mat-error>
-      </mat-form-field>
-
-      <button mat-flat-button type="submit" class="enviar" [disabled]="carregando()">
-        @if (carregando()) {
-          <mat-spinner diameter="20" />
-          <span>Cadastrando...</span>
-        } @else {
-          <span>Cadastrar</span>
-        }
-      </button>
-    </form>
-
-    <p class="rodape">Já tem conta? <a routerLink="/login">Entrar</a></p>
-  </mat-card>
+  </section>
 </main>

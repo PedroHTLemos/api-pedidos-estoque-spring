@@ -1,0 +1,77 @@
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 4px 0 16px;
+}
+
+.resumo div {
+  min-width: 0;
+}
+
+.resumo dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.resumo dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.quebra {
+  overflow-wrap: anywhere;
+}
+
+.itens {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.itens th {
+  padding: 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+  background: #f8fafc;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.itens td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #0f172a;
+}
+
+.numero {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.codigo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: #334155;
+}
+
+.rotulo {
+  font-weight: 600;
+  color: #64748b;
+}
+
+.total {
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .resumo {
+    grid-template-columns: 1fr;
+  }
+}

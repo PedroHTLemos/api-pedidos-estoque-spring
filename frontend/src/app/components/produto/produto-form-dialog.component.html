@@ -1,0 +1,59 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <h2 mat-dialog-title>{{ editando ? 'Editar produto' : 'Novo produto' }}</h2>
+
+  <mat-dialog-content>
+    @if (salvando()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    <div class="grade">
+      <mat-form-field appearance="outline" class="largo">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="nome" maxlength="255">
+        <mat-error>{{ mensagemDe(form.controls.nome) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>SKU</mat-label>
+        <input matInput formControlName="sku" maxlength="50">
+        @if (editando) {
+          <mat-hint>O SKU não pode ser alterado.</mat-hint>
+        }
+        <mat-error>{{ mensagemDe(form.controls.sku) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Preço (R$)</mat-label>
+        <input matInput type="number" min="0" step="0.01" formControlName="preco">
+        <mat-error>{{ mensagemDe(form.controls.preco) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Fornecedor</mat-label>
+        <mat-select formControlName="fornecedorId">
+          @for (fornecedor of fornecedores(); track fornecedor.id) {
+            <mat-option [value]="fornecedor.id">{{ fornecedor.nome }} · {{ fornecedor.cpfCnpj | documento }}</mat-option>
+          }
+        </mat-select>
+        @if (editando) {
+          <mat-hint>O fornecedor não pode ser alterado.</mat-hint>
+        }
+        <mat-error>{{ mensagemDe(form.controls.fornecedorId) }}</mat-error>
+      </mat-form-field>
+
+      @if (editando) {
+        <div class="situacao largo">
+          <mat-slide-toggle formControlName="ativo">Produto ativo</mat-slide-toggle>
+          <span class="ajuda">Produtos inativos deixam de aparecer nos novos pedidos.</span>
+        </div>
+      }
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false">Cancelar</button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">
+      {{ editando ? 'Salvar alterações' : 'Cadastrar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

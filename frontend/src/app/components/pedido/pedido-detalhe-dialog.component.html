@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>Pedido #{{ pedido.id }}</h2>
+
+<mat-dialog-content>
+  <dl class="resumo">
+    <div>
+      <dt>Empresa</dt>
+      <dd>{{ pedido.empresa.nomeFantasia }}</dd>
+    </div>
+    <div>
+      <dt>Data</dt>
+      <dd>{{ pedido.criadoEm | date: 'dd/MM/yyyy, HH:mm' }}</dd>
+    </div>
+    <div>
+      <dt>Criado por</dt>
+      <dd class="quebra">{{ pedido.criadoPor }}</dd>
+    </div>
+    <div>
+      <dt>Status</dt>
+      <dd><app-status-chip [tipo]="status.tipo" [texto]="status.texto" /></dd>
+    </div>
+  </dl>
+
+  <table class="itens">
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Produto</th>
+        <th class="numero">Qtd.</th>
+        <th class="numero">Preço unit.</th>
+        <th class="numero">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of pedido.itens; track item.produtoId) {
+        <tr>
+          <td class="codigo">{{ item.sku }}</td>
+          <td>{{ item.nome }}</td>
+          <td class="numero">{{ item.quantidade }}</td>
+          <td class="numero">{{ item.precoUnitario | currency: 'BRL' }}</td>
+          <td class="numero">{{ item.subtotal | currency: 'BRL' }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4" class="numero rotulo">Total</td>
+        <td class="numero total">{{ pedido.total | currency: 'BRL' }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="null">Fechar</button>
+</mat-dialog-actions>

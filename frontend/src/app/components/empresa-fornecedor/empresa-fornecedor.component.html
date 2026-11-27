@@ -1,7 +1,7 @@
-<app-page-header titulo="Relações" subtitulo="Veja quais fornecedores atendem cada empresa, e para quais empresas cada fornecedor trabalha." />
+<app-page-header titulo="Vínculos" subtitulo="Veja quais fornecedores atendem cada empresa, e para quais empresas cada fornecedor trabalha." />
 
 <div class="grade">
-  <mat-card appearance="outlined" class="cartao">
+  <section class="nx-cartao cartao">
     <h2>Empresa → fornecedores</h2>
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo">
@@ -39,9 +39,9 @@
       <app-empty-state icone="touch_app" mensagem="Escolha uma empresa."
                        descricao="Os fornecedores vinculados aparecem aqui." />
     }
-  </mat-card>
+  </section>
 
-  <mat-card appearance="outlined" class="cartao">
+  <section class="nx-cartao cartao">
     <h2>Fornecedor → empresas</h2>
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo">
@@ -79,5 +79,5 @@
       <app-empty-state icone="touch_app" mensagem="Escolha um fornecedor."
                        descricao="As empresas atendidas por ele aparecem aqui." />
     }
-  </mat-card>
+  </section>
 </div>

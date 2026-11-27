@@ -59,6 +59,7 @@ describe('ProdutoComponent (zoneless)', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('SKU-ALFA');
     expect(texto).toContain('SKU-BETA');
-    expect(texto).toContain('Página 1 de 1 · 2 registro(s)');
+    const rotulo = (fixture.nativeElement as HTMLElement).querySelector('.mat-mdc-paginator-range-label')?.textContent ?? '';
+    expect(rotulo).toContain('of 2');
   });
 });
