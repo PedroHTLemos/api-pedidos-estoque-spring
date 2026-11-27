@@ -70,12 +70,13 @@
           <td mat-cell *matCellDef="let p">
             <span class="nome-produto">{{ p.nome }}</span>
             <span class="nx-secundario">{{ p.sku }}</span>
+            <span class="nx-secundario resumo-mobile">{{ p.fornecedor }}</span>
           </td>
         </ng-container>
 
         <ng-container matColumnDef="fornecedor">
-          <th mat-header-cell *matHeaderCellDef>Fornecedor</th>
-          <td mat-cell *matCellDef="let p">{{ p.fornecedor }}</td>
+          <th mat-header-cell *matHeaderCellDef class="coluna-secundaria">Fornecedor</th>
+          <td mat-cell *matCellDef="let p" class="coluna-secundaria">{{ p.fornecedor }}</td>
         </ng-container>
 
         <ng-container matColumnDef="estoque">

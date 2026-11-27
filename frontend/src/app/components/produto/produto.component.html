@@ -53,35 +53,35 @@
   } @else {
     <div class="rolagem"><table mat-table [dataSource]="dados()" class="nx-tabela">
       <ng-container matColumnDef="sku">
-        <th mat-header-cell *matHeaderCellDef>SKU</th>
-        <td mat-cell *matCellDef="let p" class="codigo">{{ p.sku }}</td>
+        <th mat-header-cell *matHeaderCellDef class="coluna-secundaria">SKU</th>
+        <td mat-cell *matCellDef="let p" class="codigo coluna-secundaria">{{ p.sku }}</td>
       </ng-container>
 
       <ng-container matColumnDef="nome">
         <th mat-header-cell *matHeaderCellDef>Nome</th>
-        <td mat-cell *matCellDef="let p" class="nx-principal">{{ p.nome }}</td>
+        <td mat-cell *matCellDef="let p" class="nx-principal">{{ p.nome }}<span class="nx-secundario resumo-mobile">{{ p.sku }} · {{ p.preco | currency: 'BRL' }} · {{ p.estoque }} un.{{ p.ativo ? '' : ' · Inativo' }}</span><span class="nx-secundario resumo-mobile">{{ p.fornecedor.nome }}</span></td>
       </ng-container>
 
       <ng-container matColumnDef="fornecedor">
-        <th mat-header-cell *matHeaderCellDef>Fornecedor</th>
-        <td mat-cell *matCellDef="let p">{{ p.fornecedor.nome }}</td>
+        <th mat-header-cell *matHeaderCellDef class="coluna-secundaria">Fornecedor</th>
+        <td mat-cell *matCellDef="let p" class="coluna-secundaria">{{ p.fornecedor.nome }}</td>
       </ng-container>
 
       <ng-container matColumnDef="preco">
-        <th mat-header-cell *matHeaderCellDef class="nx-numero">Preço</th>
-        <td mat-cell *matCellDef="let p" class="nx-numero">{{ p.preco | currency: 'BRL' }}</td>
+        <th mat-header-cell *matHeaderCellDef class="nx-numero coluna-secundaria">Preço</th>
+        <td mat-cell *matCellDef="let p" class="nx-numero coluna-secundaria">{{ p.preco | currency: 'BRL' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="estoque">
-        <th mat-header-cell *matHeaderCellDef class="nx-numero">Estoque</th>
-        <td mat-cell *matCellDef="let p" class="nx-numero">
+        <th mat-header-cell *matHeaderCellDef class="nx-numero coluna-secundaria">Estoque</th>
+        <td mat-cell *matCellDef="let p" class="nx-numero coluna-secundaria">
           <app-estoque-chip [estoque]="p.estoque" />
         </td>
       </ng-container>
 
       <ng-container matColumnDef="situacao">
-        <th mat-header-cell *matHeaderCellDef>Situação</th>
-        <td mat-cell *matCellDef="let p">
+        <th mat-header-cell *matHeaderCellDef class="coluna-secundaria">Situação</th>
+        <td mat-cell *matCellDef="let p" class="coluna-secundaria">
           @if (p.ativo) {
             <app-status-chip tipo="sucesso" texto="Ativo" />
           } @else {

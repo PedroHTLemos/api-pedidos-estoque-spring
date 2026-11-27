@@ -40,3 +40,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+.resumo-mobile {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .coluna-secundaria {
+    display: none;
+  }
+
+  .resumo-mobile {
+    display: block;
+    margin-top: 2px;
+    font-weight: 400;
+  }
+
+  .nx-acoes-tabela {
+    width: auto;
+  }
+
+  .nx-acoes-tabela .mat-mdc-icon-button {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+  }
+}

@@ -173,3 +173,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+.resumo-mobile {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .coluna-secundaria {
+    display: none;
+  }
+
+  .resumo-mobile {
+    display: block;
+    margin-top: 2px;
+  }
+}
