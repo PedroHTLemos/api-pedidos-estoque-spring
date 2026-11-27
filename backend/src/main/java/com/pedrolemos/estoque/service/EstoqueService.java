@@ -32,7 +32,7 @@ public class EstoqueService {
     }
 
     @Transactional
-    public MovimentacaoEstoque baixar(Produto produto, int quantidade, Pedido pedido, String usuario) {
+    public int baixar(Produto produto, int quantidade) {
         if (!produto.isAtivo()) {
             throw new RegraNegocioException("Produto inativo: SKU " + produto.getSku() + ".");
         }
@@ -43,27 +43,35 @@ public class EstoqueService {
                     "Estoque insuficiente para o produto SKU %s (disponível %d, solicitado %d).",
                     produto.getSku(), produto.getEstoque(), quantidade));
         }
-        return registrar(produto, TipoMovimentacao.SAIDA_PEDIDO, quantidade, pedido, null, usuario);
+        return produto.getEstoque();
+    }
+
+    @Transactional
+    public MovimentacaoEstoque registrarSaidaPedido(Produto produto, int quantidade, int saldoApos,
+                                                    Pedido pedido, String usuario) {
+        return registrar(produto, TipoMovimentacao.SAIDA_PEDIDO, quantidade, saldoApos, pedido, null, usuario);
     }
 
     @Transactional
     public MovimentacaoEstoque entrar(Produto produto, int quantidade, String observacao, String usuario) {
         produtoRepository.adicionarEstoque(produto.getId(), quantidade);
         entityManager.refresh(produto);
-        return registrar(produto, TipoMovimentacao.ENTRADA, quantidade, null, observacao, usuario);
+        return registrar(produto, TipoMovimentacao.ENTRADA, quantidade, produto.getEstoque(),
+                null, observacao, usuario);
     }
 
     @Transactional
     public MovimentacaoEstoque estornar(Produto produto, int quantidade, Pedido pedido, String usuario) {
         produtoRepository.adicionarEstoque(produto.getId(), quantidade);
         entityManager.refresh(produto);
-        return registrar(produto, TipoMovimentacao.ESTORNO_CANCELAMENTO, quantidade, pedido, null, usuario);
+        return registrar(produto, TipoMovimentacao.ESTORNO_CANCELAMENTO, quantidade, produto.getEstoque(),
+                pedido, null, usuario);
     }
 
-    private MovimentacaoEstoque registrar(Produto produto, TipoMovimentacao tipo, int quantidade,
+    private MovimentacaoEstoque registrar(Produto produto, TipoMovimentacao tipo, int quantidade, int saldoApos,
                                           Pedido pedido, String observacao, String usuario) {
         return movimentacaoRepository.save(new MovimentacaoEstoque(
-                produto, tipo, quantidade, produto.getEstoque(), pedido, observacao, usuario,
+                produto, tipo, quantidade, saldoApos, pedido, observacao, usuario,
                 LocalDateTime.now(clock)));
     }
 }

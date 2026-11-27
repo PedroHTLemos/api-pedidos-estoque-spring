@@ -24,6 +24,7 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,11 @@ public class PedidoService {
             }
         }
 
+        List<Integer> saldosApos = new ArrayList<>(itens.size());
+        for (ItemPedidoRequest item : itens) {
+            saldosApos.add(estoqueService.baixar(produtos.get(item.produtoId()), item.quantidade()));
+        }
+
         Pedido pedido = new Pedido(empresa, StatusPedido.CONFIRMADO, usuario, LocalDateTime.now(clock));
         BigDecimal total = BigDecimal.ZERO;
         for (ItemPedidoRequest item : itens) {
@@ -106,8 +112,10 @@ public class PedidoService {
         pedido.setTotal(ProdutoMapper.dinheiro(total));
         pedidoRepository.save(pedido);
 
-        for (ItemPedidoRequest item : itens) {
-            estoqueService.baixar(produtos.get(item.produtoId()), item.quantidade(), pedido, usuario);
+        for (int i = 0; i < itens.size(); i++) {
+            ItemPedidoRequest item = itens.get(i);
+            estoqueService.registrarSaidaPedido(
+                    produtos.get(item.produtoId()), item.quantidade(), saldosApos.get(i), pedido, usuario);
         }
         return PedidoMapper.toResponse(pedido);
     }
