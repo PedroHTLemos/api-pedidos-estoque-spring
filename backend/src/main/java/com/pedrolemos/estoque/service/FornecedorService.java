@@ -48,9 +48,4 @@ public class FornecedorService {
         f.getEmpresas().forEach(e -> e.getFornecedores().remove(f));
         fornecedorRepository.delete(f);
     }
-
-    @Transactional
-    public void deletarTodos() {
-        fornecedorRepository.deleteAll();
-    }
 }

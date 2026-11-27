@@ -47,7 +47,6 @@ Aplicação full stack para cadastro de **empresas** e **fornecedores** e do ví
 | `GET` | `/fornecedores/buscar/nome` | Busca por nome |
 | `GET` | `/fornecedores/buscar/cpfcnpj` | Busca por CPF/CNPJ |
 | `GET` | `/fornecedores/buscar` | Busca por nome e CPF/CNPJ |
-| `DELETE` | `/fornecedores/todos` | Remove todos os fornecedores |
 
 As rotas de empresas e fornecedores exigem o header `Authorization: Bearer <token>`; as rotas `/auth` são públicas.
 

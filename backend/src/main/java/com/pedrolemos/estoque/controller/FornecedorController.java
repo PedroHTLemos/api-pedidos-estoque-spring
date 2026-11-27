@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/fornecedores")
-@CrossOrigin(origins = "http://localhost:4200")
 @RequiredArgsConstructor
 public class FornecedorController {
 
@@ -59,12 +58,6 @@ public class FornecedorController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
         fornecedorService.deletar(id);
-        return ResponseEntity.noContent().build();
-    }
-
-    @DeleteMapping("/todos")
-    public ResponseEntity<Void> deletarTodos() {
-        fornecedorService.deletarTodos();
         return ResponseEntity.noContent().build();
     }
 }
