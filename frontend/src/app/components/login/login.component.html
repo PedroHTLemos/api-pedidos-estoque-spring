@@ -15,12 +15,12 @@
       <small class="campo-erro">Informe a senha.</small>
     }
 
-    @if (erro) {
-      <p class="erro-geral">{{ erro }}</p>
+    @if (erro()) {
+      <p class="erro-geral">{{ erro() }}</p>
     }
 
-    <button type="submit" [disabled]="form.invalid || carregando">
-      {{ carregando ? 'Entrando...' : 'Entrar' }}
+    <button type="submit" [disabled]="form.invalid || carregando()">
+      {{ carregando() ? 'Entrando...' : 'Entrar' }}
     </button>
 
     <p class="rodape">Não tem conta? <a routerLink="/cadastro">Cadastre-se</a></p>

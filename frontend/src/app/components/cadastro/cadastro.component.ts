@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -16,23 +16,23 @@ export class CadastroComponent {
   nome = '';
   email = '';
   senha = '';
-  erro = '';
-  carregando = false;
+  readonly erro = signal('');
+  readonly carregando = signal(false);
 
   constructor(private auth: AuthService, private router: Router) {}
 
   cadastrar() {
-    this.erro = '';
-    this.carregando = true;
+    this.erro.set('');
+    this.carregando.set(true);
 
     this.auth.registrar({ nome: this.nome, email: this.email, senha: this.senha }).subscribe({
       next: () => {
-        this.carregando = false;
+        this.carregando.set(false);
         this.router.navigate(['/login']);
       },
       error: (err: unknown) => {
-        this.carregando = false;
-        this.erro = mensagemDeErro(err, 'Não foi possível concluir o cadastro. Verifique os dados.');
+        this.carregando.set(false);
+        this.erro.set(mensagemDeErro(err, 'Não foi possível concluir o cadastro. Verifique os dados.'));
       }
     });
   }

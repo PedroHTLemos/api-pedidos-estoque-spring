@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { forkJoin, map } from 'rxjs';
@@ -29,25 +29,42 @@ const TAMANHO_PAGINA = 20;
 })
 export class PedidoComponent implements OnInit {
 
-  empresas: Empresa[] = [];
+  readonly empresas = signal<Empresa[]>([]);
 
-  empresaId: number | null = null;
-  produtosDisponiveis: Produto[] = [];
-  carregandoProdutos = false;
-  linhas: LinhaItem[] = [];
-  salvando = false;
-  erro = '';
+  readonly empresaId = signal<number | null>(null);
+  readonly produtosDisponiveis = signal<Produto[]>([]);
+  readonly carregandoProdutos = signal(false);
+  readonly linhas = signal<LinhaItem[]>([]);
+  readonly salvando = signal(false);
+  readonly erro = signal('');
 
-  pedidos: Pedido[] = [];
+  readonly total = computed(() =>
+    this.linhas().reduce((soma, linha) => soma + (this.subtotal(linha) ?? 0), 0));
+
+  readonly opcoesPorLinha = computed(() => {
+    const linhas = this.linhas();
+    const produtos = this.produtosDisponiveis();
+    return linhas.map((_, indice) => {
+      const ocupados = new Set(
+        linhas
+          .filter((_, i) => i !== indice)
+          .map(l => l.produtoId)
+          .filter((id): id is number => id !== null)
+      );
+      return produtos.filter(p => !ocupados.has(p.id));
+    });
+  });
+
+  readonly pedidos = signal<Pedido[]>([]);
   filtroEmpresaId: number | null = null;
   filtroStatus: SituacaoFiltro = 'todos';
-  pagina = 0;
-  totalPaginas = 0;
-  totalElementos = 0;
-  carregando = false;
-  erroLista = '';
-  pedidoExpandidoId: number | null = null;
-  cancelandoId: number | null = null;
+  readonly pagina = signal(0);
+  readonly totalPaginas = signal(0);
+  readonly totalElementos = signal(0);
+  readonly carregando = signal(false);
+  readonly erroLista = signal('');
+  readonly pedidoExpandidoId = signal<number | null>(null);
+  readonly cancelandoId = signal<number | null>(null);
 
   constructor(
     private empresaService: EmpresaService,
@@ -55,46 +72,36 @@ export class PedidoComponent implements OnInit {
     private pedidoService: PedidoService
   ) {}
 
-  get total(): number {
-    return this.linhas.reduce((soma, l) => soma + (this.subtotal(l) ?? 0), 0);
-  }
-
   ngOnInit(): void {
-    this.empresaService.listarTodas().subscribe(res => this.empresas = res);
+    this.empresaService.listarTodas().subscribe(res => this.empresas.set(res));
     this.carregarPedidos();
   }
 
   onEmpresaChange(id: number | null): void {
-    this.empresaId = id;
-    this.erro = '';
+    this.empresaId.set(id);
+    this.erro.set('');
     if (id === null) {
-      this.produtosDisponiveis = [];
-      this.linhas = [];
+      this.produtosDisponiveis.set([]);
+      this.linhas.set([]);
       return;
     }
     this.carregarProdutosDaEmpresa(id);
   }
 
   adicionarLinha(): void {
-    this.linhas = [...this.linhas, { produtoId: null, quantidade: 1 }];
+    this.linhas.update(ls => [...ls, { produtoId: null, quantidade: 1 }]);
   }
 
   removerLinha(indice: number): void {
-    this.linhas = this.linhas.filter((_, i) => i !== indice);
+    this.linhas.update(ls => ls.filter((_, i) => i !== indice));
   }
 
-  produtosParaLinha(indice: number): Produto[] {
-    const ocupados = new Set(
-      this.linhas
-        .filter((_, i) => i !== indice)
-        .map(l => l.produtoId)
-        .filter((id): id is number => id !== null)
-    );
-    return this.produtosDisponiveis.filter(p => !ocupados.has(p.id));
+  atualizarLinha(indice: number, alteracao: Partial<LinhaItem>): void {
+    this.linhas.update(ls => ls.map((l, i) => i === indice ? { ...l, ...alteracao } : l));
   }
 
   produtoDaLinha(linha: LinhaItem): Produto | null {
-    return this.produtosDisponiveis.find(p => p.id === linha.produtoId) ?? null;
+    return this.produtosDisponiveis().find(p => p.id === linha.produtoId) ?? null;
   }
 
   excedeEstoque(linha: LinhaItem): boolean {
@@ -110,87 +117,88 @@ export class PedidoComponent implements OnInit {
 
   salvarPedido(): void {
     const itens = this.itensValidos();
-    if (this.empresaId === null || itens === null) {
-      this.erro = 'Selecione a empresa e, em cada item, um produto diferente com quantidade maior que zero.';
+    const empresaId = this.empresaId();
+    if (empresaId === null || itens === null) {
+      this.erro.set('Selecione a empresa e, em cada item, um produto diferente com quantidade maior que zero.');
       return;
     }
 
-    this.salvando = true;
-    this.erro = '';
-    this.pedidoService.criar({ empresaId: this.empresaId, itens }).subscribe({
+    this.salvando.set(true);
+    this.erro.set('');
+    this.pedidoService.criar({ empresaId, itens }).subscribe({
       next: () => {
-        this.salvando = false;
-        this.empresaId = null;
-        this.produtosDisponiveis = [];
-        this.linhas = [];
-        this.pagina = 0;
+        this.salvando.set(false);
+        this.empresaId.set(null);
+        this.produtosDisponiveis.set([]);
+        this.linhas.set([]);
+        this.pagina.set(0);
         this.carregarPedidos();
       },
       error: (err: unknown) => {
-        this.salvando = false;
-        this.erro = mensagemDeErro(err, 'Não foi possível registrar o pedido.');
+        this.salvando.set(false);
+        this.erro.set(mensagemDeErro(err, 'Não foi possível registrar o pedido.'));
       }
     });
   }
 
   aplicarFiltro(): void {
-    this.pagina = 0;
+    this.pagina.set(0);
     this.carregarPedidos();
   }
 
   limparFiltro(): void {
     this.filtroEmpresaId = null;
     this.filtroStatus = 'todos';
-    this.pagina = 0;
+    this.pagina.set(0);
     this.carregarPedidos();
   }
 
   paginaAnterior(): void {
-    if (this.pagina > 0) {
-      this.pagina--;
+    if (this.pagina() > 0) {
+      this.pagina.update(p => p - 1);
       this.carregarPedidos();
     }
   }
 
   proximaPagina(): void {
-    if (this.pagina < this.totalPaginas - 1) {
-      this.pagina++;
+    if (this.pagina() < this.totalPaginas() - 1) {
+      this.pagina.update(p => p + 1);
       this.carregarPedidos();
     }
   }
 
   alternarItens(pedido: Pedido): void {
-    this.pedidoExpandidoId = this.pedidoExpandidoId === pedido.id ? null : pedido.id;
+    this.pedidoExpandidoId.update(id => id === pedido.id ? null : pedido.id);
   }
 
   cancelarPedido(pedido: Pedido): void {
     if (!confirm(`Deseja realmente cancelar o pedido nº ${pedido.id}? O estoque será devolvido.`)) return;
 
-    this.erroLista = '';
-    this.cancelandoId = pedido.id;
+    this.erroLista.set('');
+    this.cancelandoId.set(pedido.id);
     this.pedidoService.cancelar(pedido.id).subscribe({
       next: atualizado => {
-        this.cancelandoId = null;
-        this.pedidos = this.pedidos.map(p => p.id === atualizado.id ? atualizado : p);
+        this.cancelandoId.set(null);
+        this.pedidos.update(ps => ps.map(p => p.id === atualizado.id ? atualizado : p));
       },
       error: (err: unknown) => {
-        this.cancelandoId = null;
-        this.erroLista = mensagemDeErro(err, 'Não foi possível cancelar o pedido.');
+        this.cancelandoId.set(null);
+        this.erroLista.set(mensagemDeErro(err, 'Não foi possível cancelar o pedido.'));
       }
     });
   }
 
   private carregarProdutosDaEmpresa(empresaId: number): void {
-    const empresa = this.empresas.find(e => e.id === empresaId);
+    const empresa = this.empresas().find(e => e.id === empresaId);
     const fornecedorIds = empresa?.fornecedores.map(f => f.id) ?? [];
 
     if (fornecedorIds.length === 0) {
-      this.produtosDisponiveis = [];
-      this.linhas = [];
+      this.produtosDisponiveis.set([]);
+      this.linhas.set([]);
       return;
     }
 
-    this.carregandoProdutos = true;
+    this.carregandoProdutos.set(true);
     const consultas = fornecedorIds.map(fornecedorId =>
       this.produtoService.listar(
         { fornecedorId, ativo: true },
@@ -200,24 +208,25 @@ export class PedidoComponent implements OnInit {
 
     forkJoin(consultas).subscribe({
       next: listas => {
-        this.produtosDisponiveis = listas.flat().sort((a, b) => a.nome.localeCompare(b.nome));
-        this.linhas = this.linhas.filter(l => l.produtoId === null || this.produtoDaLinha(l) !== null);
-        this.carregandoProdutos = false;
+        this.produtosDisponiveis.set(listas.flat().sort((a, b) => a.nome.localeCompare(b.nome)));
+        this.linhas.update(ls => ls.filter(l => l.produtoId === null || this.produtoDaLinha(l) !== null));
+        this.carregandoProdutos.set(false);
       },
       error: (err: unknown) => {
-        this.carregandoProdutos = false;
-        this.erro = mensagemDeErro(err, 'Não foi possível carregar os produtos da empresa.');
+        this.carregandoProdutos.set(false);
+        this.erro.set(mensagemDeErro(err, 'Não foi possível carregar os produtos da empresa.'));
       }
     });
   }
 
   private itensValidos(): ItemPedidoRequest[] | null {
-    const produtoIds = this.linhas.map(l => l.produtoId);
-    if (this.linhas.length === 0 || produtoIds.some(id => id === null)) return null;
+    const linhas = this.linhas();
+    const produtoIds = linhas.map(l => l.produtoId);
+    if (linhas.length === 0 || produtoIds.some(id => id === null)) return null;
     if (new Set(produtoIds).size !== produtoIds.length) return null;
 
     const itens: ItemPedidoRequest[] = [];
-    for (const linha of this.linhas) {
+    for (const linha of linhas) {
       if (linha.produtoId === null || linha.quantidade === null || linha.quantidade < 1) return null;
       itens.push({ produtoId: linha.produtoId, quantidade: linha.quantidade });
     }
@@ -225,22 +234,22 @@ export class PedidoComponent implements OnInit {
   }
 
   private carregarPedidos(): void {
-    this.carregando = true;
+    this.carregando.set(true);
     this.pedidoService.listar(this.filtroAtual(), {
-      page: this.pagina,
+      page: this.pagina(),
       size: TAMANHO_PAGINA,
       sort: 'criadoEm,desc'
     }).subscribe({
       next: res => {
-        this.pedidos = res.conteudo;
-        this.pagina = res.pagina;
-        this.totalPaginas = res.totalPaginas;
-        this.totalElementos = res.totalElementos;
-        this.carregando = false;
+        this.pedidos.set(res.conteudo);
+        this.pagina.set(res.pagina);
+        this.totalPaginas.set(res.totalPaginas);
+        this.totalElementos.set(res.totalElementos);
+        this.carregando.set(false);
       },
       error: (err: unknown) => {
-        this.carregando = false;
-        this.erroLista = mensagemDeErro(err, 'Não foi possível carregar os pedidos.');
+        this.carregando.set(false);
+        this.erroLista.set(mensagemDeErro(err, 'Não foi possível carregar os pedidos.'));
       }
     });
   }

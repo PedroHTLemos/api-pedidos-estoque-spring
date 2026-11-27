@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -15,25 +15,25 @@ export class LoginComponent {
 
   email = '';
   senha = '';
-  erro = '';
-  carregando = false;
+  readonly erro = signal('');
+  readonly carregando = signal(false);
 
   constructor(private auth: AuthService, private router: Router) {}
 
   entrar() {
-    this.erro = '';
-    this.carregando = true;
+    this.erro.set('');
+    this.carregando.set(true);
 
     this.auth.login(this.email, this.senha).subscribe({
       next: () => {
-        this.carregando = false;
+        this.carregando.set(false);
         this.router.navigate(['/']);
       },
       error: (err: HttpErrorResponse) => {
-        this.carregando = false;
-        this.erro = err.status === 401
+        this.carregando.set(false);
+        this.erro.set(err.status === 401
           ? 'E-mail ou senha inválidos.'
-          : 'Não foi possível entrar. Tente novamente.';
+          : 'Não foi possível entrar. Tente novamente.');
       }
     });
   }

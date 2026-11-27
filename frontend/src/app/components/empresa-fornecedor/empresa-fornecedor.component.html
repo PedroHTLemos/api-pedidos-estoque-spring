@@ -3,37 +3,37 @@
   <div class="card">
     <h2>Pesquisar por Empresa</h2>
 
-    <div *ngIf="carregandoEmpresas">
+    <div *ngIf="carregandoEmpresas()">
       <p>Carregando empresas...</p>
     </div>
 
-    <div *ngIf="!carregandoEmpresas && empresas.length === 0">
+    <div *ngIf="!carregandoEmpresas() && empresas().length === 0">
       <p>Nenhuma empresa encontrada.</p>
     </div>
 
-    <div *ngIf="!carregandoEmpresas && empresas.length > 0">
-      <select [(ngModel)]="empresaSelecionadaId"
+    <div *ngIf="!carregandoEmpresas() && empresas().length > 0">
+      <select [ngModel]="empresaSelecionadaId()"
               (ngModelChange)="selecionarEmpresaPorId($event)">
         <option [ngValue]="null">-- Selecionar --</option>
-        <option *ngFor="let e of empresas" [ngValue]="e.id">
+        <option *ngFor="let e of empresas()" [ngValue]="e.id">
           {{ e.nomeFantasia }}
         </option>
       </select>
     </div>
 
-    <div *ngIf="empresaSelecionada">
+    <div *ngIf="empresaSelecionada() as empresa">
       <h3>
         Fornecedores da Empresa:
-        {{ empresaSelecionada.nomeFantasia }}
+        {{ empresa.nomeFantasia }}
       </h3>
 
-      <ul *ngIf="empresaSelecionada.fornecedores.length > 0">
-        <li *ngFor="let f of empresaSelecionada.fornecedores">
+      <ul *ngIf="empresa.fornecedores.length > 0">
+        <li *ngFor="let f of empresa.fornecedores">
           {{ f.nome }} - {{ f.cpfCnpj | documento }}
         </li>
       </ul>
 
-      <p *ngIf="empresaSelecionada.fornecedores.length === 0">
+      <p *ngIf="empresa.fornecedores.length === 0">
         Nenhum fornecedor vinculado.
       </p>
     </div>
@@ -42,37 +42,37 @@
   <div class="card" style="margin-top: 20px;">
     <h2>Pesquisar por Fornecedor</h2>
 
-    <div *ngIf="carregandoFornecedores">
+    <div *ngIf="carregandoFornecedores()">
       <p>Carregando fornecedores...</p>
     </div>
 
-    <div *ngIf="!carregandoFornecedores && fornecedores.length === 0">
+    <div *ngIf="!carregandoFornecedores() && fornecedores().length === 0">
       <p>Nenhum fornecedor encontrado.</p>
     </div>
 
-    <div *ngIf="!carregandoFornecedores && fornecedores.length > 0">
-      <select [(ngModel)]="fornecedorSelecionadoId"
+    <div *ngIf="!carregandoFornecedores() && fornecedores().length > 0">
+      <select [ngModel]="fornecedorSelecionadoId()"
               (ngModelChange)="selecionarFornecedorPorId($event)">
         <option [ngValue]="null">-- Selecionar --</option>
-        <option *ngFor="let f of fornecedores" [ngValue]="f.id">
+        <option *ngFor="let f of fornecedores()" [ngValue]="f.id">
           {{ f.nome }}
         </option>
       </select>
     </div>
 
-    <div *ngIf="fornecedorSelecionado">
+    <div *ngIf="fornecedorSelecionado() as fornecedor">
       <h3>
         Empresas do Fornecedor:
-        {{ fornecedorSelecionado.nome }}
+        {{ fornecedor.nome }}
       </h3>
 
-      <ul *ngIf="fornecedorSelecionado.empresas.length > 0">
-        <li *ngFor="let e of fornecedorSelecionado.empresas">
+      <ul *ngIf="fornecedor.empresas.length > 0">
+        <li *ngFor="let e of fornecedor.empresas">
           {{ e.nomeFantasia }} - {{ e.cnpj | documento }}
         </li>
       </ul>
 
-      <p *ngIf="fornecedorSelecionado.empresas.length === 0">
+      <p *ngIf="fornecedor.empresas.length === 0">
         Nenhuma empresa vinculada.
       </p>
     </div>

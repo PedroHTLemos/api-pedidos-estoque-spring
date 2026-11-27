@@ -3,21 +3,21 @@
   <div class="card">
     <h2>Novo Pedido</h2>
 
-    <div class="alert-error" *ngIf="erro">{{ erro }}</div>
+    <div class="alert-error" *ngIf="erro()">{{ erro() }}</div>
 
     <div class="form-grid">
-      <select [ngModel]="empresaId" (ngModelChange)="onEmpresaChange($event)" name="empresaId">
+      <select [ngModel]="empresaId()" (ngModelChange)="onEmpresaChange($event)" name="empresaId">
         <option [ngValue]="null">-- Selecionar empresa --</option>
-        <option *ngFor="let e of empresas" [ngValue]="e.id">{{ e.nomeFantasia }}</option>
+        <option *ngFor="let e of empresas()" [ngValue]="e.id">{{ e.nomeFantasia }}</option>
       </select>
     </div>
 
-    <p *ngIf="empresaId !== null && carregandoProdutos">Carregando produtos...</p>
-    <p *ngIf="empresaId !== null && !carregandoProdutos && produtosDisponiveis.length === 0">
+    <p *ngIf="empresaId() !== null && carregandoProdutos()">Carregando produtos...</p>
+    <p *ngIf="empresaId() !== null && !carregandoProdutos() && produtosDisponiveis().length === 0">
       Nenhum produto ativo disponível para esta empresa.
     </p>
 
-    <table *ngIf="linhas.length > 0">
+    <table *ngIf="linhas().length > 0">
       <thead>
         <tr>
           <th>Produto</th>
@@ -29,17 +29,20 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let linha of linhas; let i = index">
+        <tr *ngFor="let linha of linhas(); let i = index">
           <td>
-            <select [(ngModel)]="linha.produtoId" [name]="'produto' + i">
+            <select [ngModel]="linha.produtoId" (ngModelChange)="atualizarLinha(i, { produtoId: $event })" [name]="'produto' + i">
               <option [ngValue]="null">-- Selecionar produto --</option>
-              <option *ngFor="let p of produtosParaLinha(i)" [ngValue]="p.id">
+              <option *ngFor="let p of opcoesPorLinha()[i]" [ngValue]="p.id">
                 {{ p.sku }} - {{ p.nome }}
               </option>
             </select>
           </td>
           <td>
-            <input type="number" min="1" step="1" [(ngModel)]="linha.quantidade" [name]="'quantidade' + i"
+            <input type="number" min="1" step="1"
+                   [ngModel]="linha.quantidade"
+                   (ngModelChange)="atualizarLinha(i, { quantidade: $event })"
+                   [name]="'quantidade' + i"
                    [class.excede-estoque]="excedeEstoque(linha)">
           </td>
           <td>{{ produtoDaLinha(linha)?.preco | currency }}</td>
@@ -55,17 +58,17 @@
     <div class="acoes-pedido">
       <button type="button" class="btn-secondary"
               (click)="adicionarLinha()"
-              [disabled]="empresaId === null || produtosDisponiveis.length === 0">
+              [disabled]="empresaId() === null || produtosDisponiveis().length === 0">
         Adicionar item
       </button>
       <p class="total">
-        Total: <strong>{{ total | currency }}</strong>
+        Total: <strong>{{ total() | currency }}</strong>
         <span class="estimativa">(estimado — o preço é confirmado pelo servidor)</span>
       </p>
     </div>
 
     <div class="button-group">
-      <button type="button" class="btn-primary" (click)="salvarPedido()" [disabled]="salvando">
+      <button type="button" class="btn-primary" (click)="salvarPedido()" [disabled]="salvando()">
         Confirmar pedido
       </button>
     </div>
@@ -74,12 +77,12 @@
   <div class="card">
     <h2>Lista de Pedidos</h2>
 
-    <div class="alert-error" *ngIf="erroLista">{{ erroLista }}</div>
+    <div class="alert-error" *ngIf="erroLista()">{{ erroLista() }}</div>
 
     <div class="filtros">
       <select [(ngModel)]="filtroEmpresaId" name="filtroEmpresaId">
         <option [ngValue]="null">Todas as empresas</option>
-        <option *ngFor="let e of empresas" [ngValue]="e.id">{{ e.nomeFantasia }}</option>
+        <option *ngFor="let e of empresas()" [ngValue]="e.id">{{ e.nomeFantasia }}</option>
       </select>
       <select [(ngModel)]="filtroStatus" name="filtroStatus">
         <option value="todos">Todos os status</option>
@@ -103,7 +106,7 @@
         </tr>
       </thead>
       <tbody>
-        <ng-container *ngFor="let p of pedidos">
+        <ng-container *ngFor="let p of pedidos()">
           <tr>
             <td>{{ p.id }}</td>
             <td>{{ p.empresa.nomeFantasia }}</td>
@@ -118,12 +121,12 @@
             <td class="acoes">
               <button class="btn-secondary" (click)="alternarItens(p)">Ver itens</button>
               <button class="btn-delete" *ngIf="p.status === 'CONFIRMADO'"
-                      [disabled]="cancelandoId === p.id"
+                      [disabled]="cancelandoId() === p.id"
                       (click)="cancelarPedido(p)">Cancelar</button>
             </td>
           </tr>
 
-          <tr *ngIf="pedidoExpandidoId === p.id" class="linha-painel">
+          <tr *ngIf="pedidoExpandidoId() === p.id" class="linha-painel">
             <td colspan="7">
               <table>
                 <thead>
@@ -149,16 +152,16 @@
           </tr>
         </ng-container>
 
-        <tr *ngIf="!carregando && pedidos.length === 0">
+        <tr *ngIf="!carregando() && pedidos().length === 0">
           <td colspan="7">Nenhum pedido encontrado.</td>
         </tr>
       </tbody>
     </table>
 
     <div class="paginacao">
-      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina === 0">Anterior</button>
-      <span>Página {{ pagina + 1 }} de {{ totalPaginas || 1 }} · {{ totalElementos }} registro(s)</span>
-      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina >= totalPaginas - 1">Próxima</button>
+      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina() === 0">Anterior</button>
+      <span>Página {{ pagina() + 1 }} de {{ totalPaginas() || 1 }} · {{ totalElementos() }} registro(s)</span>
+      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina() >= totalPaginas() - 1">Próxima</button>
     </div>
   </div>
 

@@ -1,50 +1,57 @@
 <div class="page-container">
 
   <div class="card">
-    <h2>{{ editando ? 'Editar Produto' : 'Cadastro de Produto' }}</h2>
+    <h2>{{ editando() ? 'Editar Produto' : 'Cadastro de Produto' }}</h2>
 
-    <div class="alert-error" *ngIf="erro">{{ erro }}</div>
+    <div class="alert-error" *ngIf="erro()">{{ erro() }}</div>
 
     <form (ngSubmit)="salvarProduto()">
 
       <div class="form-grid">
         <input type="text" placeholder="SKU"
-               [(ngModel)]="produtoForm.sku"
+               [ngModel]="produtoForm().sku"
+               (ngModelChange)="atualizarCampo('sku', $event)"
                name="sku"
-               [disabled]="editando"
+               [disabled]="editando()"
                required>
 
         <input type="text" placeholder="Nome"
-               [(ngModel)]="produtoForm.nome"
+               [ngModel]="produtoForm().nome"
+               (ngModelChange)="atualizarCampo('nome', $event)"
                name="nome"
                required>
 
         <input type="number" placeholder="Preço" min="0" step="0.01"
-               [(ngModel)]="produtoForm.preco"
+               [ngModel]="produtoForm().preco"
+               (ngModelChange)="atualizarCampo('preco', $event)"
                name="preco"
                required>
 
-        <select [(ngModel)]="produtoForm.fornecedorId"
+        <select [ngModel]="produtoForm().fornecedorId"
+                (ngModelChange)="atualizarCampo('fornecedorId', $event)"
                 name="fornecedorId"
-                [disabled]="editando"
+                [disabled]="editando()"
                 required>
           <option [ngValue]="null">-- Fornecedor --</option>
-          <option *ngFor="let f of fornecedores" [ngValue]="f.id">
+          <option *ngFor="let f of fornecedores()" [ngValue]="f.id">
             {{ f.nome }} - {{ f.cpfCnpj | documento }}
           </option>
         </select>
 
-        <label *ngIf="editando" class="checkbox">
-          <input type="checkbox" [(ngModel)]="produtoForm.ativo" name="ativo">
+        <label *ngIf="editando()" class="checkbox">
+          <input type="checkbox"
+                 [ngModel]="produtoForm().ativo"
+                 (ngModelChange)="atualizarCampo('ativo', $event)"
+                 name="ativo">
           Ativo
         </label>
       </div>
 
       <div class="button-group">
         <button type="submit" class="btn-primary">
-          {{ editando ? 'Atualizar' : 'Salvar' }}
+          {{ editando() ? 'Atualizar' : 'Salvar' }}
         </button>
-        <button type="button" class="btn-secondary" *ngIf="editando" (click)="resetForm()">Cancelar</button>
+        <button type="button" class="btn-secondary" *ngIf="editando()" (click)="resetForm()">Cancelar</button>
       </div>
 
     </form>
@@ -53,14 +60,14 @@
   <div class="card">
     <h2>Lista de Produtos</h2>
 
-    <div class="alert-error" *ngIf="erroLista">{{ erroLista }}</div>
+    <div class="alert-error" *ngIf="erroLista()">{{ erroLista() }}</div>
 
     <div class="filtros">
       <input type="text" placeholder="Filtrar por Nome" [(ngModel)]="filtroNome" name="filtroNome">
       <input type="text" placeholder="Filtrar por SKU" [(ngModel)]="filtroSku" name="filtroSku">
       <select [(ngModel)]="filtroFornecedorId" name="filtroFornecedorId">
         <option [ngValue]="null">Todos os fornecedores</option>
-        <option *ngFor="let f of fornecedores" [ngValue]="f.id">{{ f.nome }}</option>
+        <option *ngFor="let f of fornecedores()" [ngValue]="f.id">{{ f.nome }}</option>
       </select>
       <select [(ngModel)]="filtroSituacao" name="filtroSituacao">
         <option value="todos">Todos</option>
@@ -84,7 +91,7 @@
         </tr>
       </thead>
       <tbody>
-        <ng-container *ngFor="let p of produtos">
+        <ng-container *ngFor="let p of produtos()">
           <tr>
             <td>{{ p.sku }}</td>
             <td>{{ p.nome }}</td>
@@ -100,7 +107,7 @@
             </td>
           </tr>
 
-          <tr *ngIf="entradaProdutoId === p.id" class="linha-painel">
+          <tr *ngIf="entradaProdutoId() === p.id" class="linha-painel">
             <td colspan="7">
               <div class="entrada">
                 <input type="number" min="1" step="1" placeholder="Quantidade"
@@ -108,19 +115,19 @@
                 <input type="text" placeholder="Observação" maxlength="255"
                        [(ngModel)]="entradaObservacao" name="entradaObservacao">
                 <button type="button" class="btn-primary"
-                        [disabled]="salvandoEntrada || entradaQuantidade == null || entradaQuantidade < 1"
+                        [disabled]="salvandoEntrada() || entradaQuantidade == null || entradaQuantidade < 1"
                         (click)="registrarEntrada(p)">Registrar entrada</button>
                 <button type="button" class="btn-secondary" (click)="fecharEntrada()">Cancelar</button>
               </div>
-              <div class="alert-error" *ngIf="entradaErro">{{ entradaErro }}</div>
+              <div class="alert-error" *ngIf="entradaErro()">{{ entradaErro() }}</div>
             </td>
           </tr>
 
-          <tr *ngIf="movimentacoesProdutoId === p.id" class="linha-painel">
+          <tr *ngIf="movimentacoesProdutoId() === p.id" class="linha-painel">
             <td colspan="7">
-              <p *ngIf="carregandoMovimentacoes">Carregando movimentações...</p>
+              <p *ngIf="carregandoMovimentacoes()">Carregando movimentações...</p>
 
-              <table *ngIf="!carregandoMovimentacoes">
+              <table *ngIf="!carregandoMovimentacoes()">
                 <thead>
                   <tr>
                     <th>Data</th>
@@ -132,7 +139,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let m of movimentacoes">
+                  <tr *ngFor="let m of movimentacoes()">
                     <td>{{ m.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ rotulosTipo[m.tipo] }}</td>
                     <td>{{ m.quantidade }}</td>
@@ -140,31 +147,31 @@
                     <td>{{ m.pedidoId ?? '—' }}</td>
                     <td>{{ m.usuario }}</td>
                   </tr>
-                  <tr *ngIf="movimentacoes.length === 0">
+                  <tr *ngIf="movimentacoes().length === 0">
                     <td colspan="6">Nenhuma movimentação registrada.</td>
                   </tr>
                 </tbody>
               </table>
 
-              <div class="paginacao" *ngIf="!carregandoMovimentacoes">
-                <button type="button" class="btn-secondary" (click)="movAnterior()" [disabled]="movPagina === 0">Anterior</button>
-                <span>Página {{ movPagina + 1 }} de {{ movTotalPaginas || 1 }}</span>
-                <button type="button" class="btn-secondary" (click)="movProxima()" [disabled]="movPagina >= movTotalPaginas - 1">Próxima</button>
+              <div class="paginacao" *ngIf="!carregandoMovimentacoes()">
+                <button type="button" class="btn-secondary" (click)="movAnterior()" [disabled]="movPagina() === 0">Anterior</button>
+                <span>Página {{ movPagina() + 1 }} de {{ movTotalPaginas() || 1 }}</span>
+                <button type="button" class="btn-secondary" (click)="movProxima()" [disabled]="movPagina() >= movTotalPaginas() - 1">Próxima</button>
               </div>
             </td>
           </tr>
         </ng-container>
 
-        <tr *ngIf="!carregando && produtos.length === 0">
+        <tr *ngIf="!carregando() && produtos().length === 0">
           <td colspan="7">Nenhum produto encontrado.</td>
         </tr>
       </tbody>
     </table>
 
     <div class="paginacao">
-      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina === 0">Anterior</button>
-      <span>Página {{ pagina + 1 }} de {{ totalPaginas || 1 }} · {{ totalElementos }} registro(s)</span>
-      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina >= totalPaginas - 1">Próxima</button>
+      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina() === 0">Anterior</button>
+      <span>Página {{ pagina() + 1 }} de {{ totalPaginas() || 1 }} · {{ totalElementos() }} registro(s)</span>
+      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina() >= totalPaginas() - 1">Próxima</button>
     </div>
   </div>
 

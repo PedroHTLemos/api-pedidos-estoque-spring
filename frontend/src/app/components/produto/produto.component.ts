@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { FornecedorService } from '../../services/fornecedor.service';
@@ -35,44 +35,41 @@ function formularioVazio(): ProdutoForm {
 })
 export class ProdutoComponent implements OnInit {
 
-  produtos: Produto[] = [];
-  fornecedores: Fornecedor[] = [];
-  rotulosTipo = ROTULO_TIPO_MOVIMENTACAO;
+  readonly produtos = signal<Produto[]>([]);
+  readonly fornecedores = signal<Fornecedor[]>([]);
+  readonly rotulosTipo = ROTULO_TIPO_MOVIMENTACAO;
 
-  produtoForm: ProdutoForm = formularioVazio();
-  produtoEditandoId: number | null = null;
-  erro = '';
+  readonly produtoForm = signal<ProdutoForm>(formularioVazio());
+  readonly produtoEditandoId = signal<number | null>(null);
+  readonly editando = computed(() => this.produtoEditandoId() !== null);
+  readonly erro = signal('');
 
   filtroNome = '';
   filtroSku = '';
   filtroFornecedorId: number | null = null;
   filtroSituacao: Situacao = 'todos';
-  pagina = 0;
-  totalPaginas = 0;
-  totalElementos = 0;
-  carregando = false;
-  erroLista = '';
+  readonly pagina = signal(0);
+  readonly totalPaginas = signal(0);
+  readonly totalElementos = signal(0);
+  readonly carregando = signal(false);
+  readonly erroLista = signal('');
 
-  entradaProdutoId: number | null = null;
+  readonly entradaProdutoId = signal<number | null>(null);
   entradaQuantidade: number | null = null;
   entradaObservacao = '';
-  entradaErro = '';
-  salvandoEntrada = false;
+  readonly entradaErro = signal('');
+  readonly salvandoEntrada = signal(false);
 
-  movimentacoesProdutoId: number | null = null;
-  movimentacoes: Movimentacao[] = [];
-  movPagina = 0;
-  movTotalPaginas = 0;
-  carregandoMovimentacoes = false;
+  readonly movimentacoesProdutoId = signal<number | null>(null);
+  readonly movimentacoes = signal<Movimentacao[]>([]);
+  readonly movPagina = signal(0);
+  readonly movTotalPaginas = signal(0);
+  readonly carregandoMovimentacoes = signal(false);
 
   constructor(
     private produtoService: ProdutoService,
     private fornecedorService: FornecedorService
   ) {}
-
-  get editando(): boolean {
-    return this.produtoEditandoId !== null;
-  }
 
   ngOnInit(): void {
     this.carregarProdutos();
@@ -80,32 +77,32 @@ export class ProdutoComponent implements OnInit {
   }
 
   carregarFornecedores(): void {
-    this.fornecedorService.listarTodos().subscribe(res => this.fornecedores = res);
+    this.fornecedorService.listarTodos().subscribe(res => this.fornecedores.set(res));
   }
 
   carregarProdutos(): void {
-    this.carregando = true;
+    this.carregando.set(true);
     this.produtoService.listar(this.filtroAtual(), {
-      page: this.pagina,
+      page: this.pagina(),
       size: TAMANHO_PAGINA,
       sort: 'nome,asc'
     }).subscribe({
       next: res => {
-        this.produtos = res.conteudo;
-        this.pagina = res.pagina;
-        this.totalPaginas = res.totalPaginas;
-        this.totalElementos = res.totalElementos;
-        this.carregando = false;
+        this.produtos.set(res.conteudo);
+        this.pagina.set(res.pagina);
+        this.totalPaginas.set(res.totalPaginas);
+        this.totalElementos.set(res.totalElementos);
+        this.carregando.set(false);
       },
       error: (err: unknown) => {
-        this.carregando = false;
-        this.erroLista = mensagemDeErro(err, 'Não foi possível carregar os produtos.');
+        this.carregando.set(false);
+        this.erroLista.set(mensagemDeErro(err, 'Não foi possível carregar os produtos.'));
       }
     });
   }
 
   aplicarFiltro(): void {
-    this.pagina = 0;
+    this.pagina.set(0);
     this.carregarProdutos();
   }
 
@@ -114,31 +111,36 @@ export class ProdutoComponent implements OnInit {
     this.filtroSku = '';
     this.filtroFornecedorId = null;
     this.filtroSituacao = 'todos';
-    this.pagina = 0;
+    this.pagina.set(0);
     this.carregarProdutos();
   }
 
   paginaAnterior(): void {
-    if (this.pagina > 0) {
-      this.pagina--;
+    if (this.pagina() > 0) {
+      this.pagina.update(p => p - 1);
       this.carregarProdutos();
     }
   }
 
   proximaPagina(): void {
-    if (this.pagina < this.totalPaginas - 1) {
-      this.pagina++;
+    if (this.pagina() < this.totalPaginas() - 1) {
+      this.pagina.update(p => p + 1);
       this.carregarProdutos();
     }
   }
 
+  atualizarCampo<K extends keyof ProdutoForm>(campo: K, valor: ProdutoForm[K]): void {
+    this.produtoForm.update(f => ({ ...f, [campo]: valor }));
+  }
+
   salvarProduto(): void {
-    this.erro = '';
-    const f = this.produtoForm;
+    this.erro.set('');
+    const f = this.produtoForm();
     if (f.preco == null) return;
 
-    const operacao = this.produtoEditandoId !== null
-      ? this.produtoService.atualizar(this.produtoEditandoId, { nome: f.nome, preco: f.preco, ativo: f.ativo })
+    const id = this.produtoEditandoId();
+    const operacao = id !== null
+      ? this.produtoService.atualizar(id, { nome: f.nome, preco: f.preco, ativo: f.ativo })
       : this.produtoService.criar({ sku: f.sku, nome: f.nome, preco: f.preco, fornecedorId: f.fornecedorId ?? 0 });
 
     operacao.subscribe({
@@ -147,125 +149,126 @@ export class ProdutoComponent implements OnInit {
         this.carregarProdutos();
       },
       error: (err: unknown) => {
-        this.erro = mensagemDeErro(err, 'Não foi possível salvar o produto.');
+        this.erro.set(mensagemDeErro(err, 'Não foi possível salvar o produto.'));
       }
     });
   }
 
   editarProduto(produto: Produto): void {
-    this.erro = '';
-    this.produtoForm = {
+    this.erro.set('');
+    this.produtoForm.set({
       sku: produto.sku,
       nome: produto.nome,
       preco: produto.preco,
       fornecedorId: produto.fornecedor.id,
       ativo: produto.ativo
-    };
-    this.produtoEditandoId = produto.id;
+    });
+    this.produtoEditandoId.set(produto.id);
   }
 
   resetForm(): void {
-    this.produtoForm = formularioVazio();
-    this.produtoEditandoId = null;
-    this.erro = '';
+    this.produtoForm.set(formularioVazio());
+    this.produtoEditandoId.set(null);
+    this.erro.set('');
   }
 
   desativarProduto(produto: Produto): void {
     if (!confirm(`Deseja realmente desativar o produto ${produto.sku}?`)) return;
 
-    this.erroLista = '';
+    this.erroLista.set('');
     this.produtoService.desativar(produto.id).subscribe({
       next: () => {
-        if (this.produtoEditandoId === produto.id) {
+        if (this.produtoEditandoId() === produto.id) {
           this.resetForm();
         }
         this.carregarProdutos();
       },
       error: (err: unknown) => {
-        this.erroLista = mensagemDeErro(err, 'Não foi possível desativar o produto.');
+        this.erroLista.set(mensagemDeErro(err, 'Não foi possível desativar o produto.'));
       }
     });
   }
 
   abrirEntrada(produto: Produto): void {
-    this.entradaProdutoId = produto.id;
+    this.entradaProdutoId.set(produto.id);
     this.entradaQuantidade = null;
     this.entradaObservacao = '';
-    this.entradaErro = '';
+    this.entradaErro.set('');
   }
 
   fecharEntrada(): void {
-    this.entradaProdutoId = null;
-    this.entradaErro = '';
+    this.entradaProdutoId.set(null);
+    this.entradaErro.set('');
   }
 
   registrarEntrada(produto: Produto): void {
     if (this.entradaQuantidade == null || this.entradaQuantidade < 1) return;
 
-    this.salvandoEntrada = true;
-    this.entradaErro = '';
+    this.salvandoEntrada.set(true);
+    this.entradaErro.set('');
     this.produtoService.registrarEntrada(produto.id, {
       quantidade: this.entradaQuantidade,
       observacao: this.entradaObservacao.trim() || null
     }).subscribe({
       next: movimentacao => {
-        this.salvandoEntrada = false;
-        this.produtos = this.produtos.map(p =>
-          p.id === produto.id ? { ...p, estoque: movimentacao.saldoApos } : p);
+        this.salvandoEntrada.set(false);
+        this.produtos.update(lista => lista.map(p =>
+          p.id === produto.id ? { ...p, estoque: movimentacao.saldoApos } : p));
         this.fecharEntrada();
-        if (this.movimentacoesProdutoId === produto.id) {
+        if (this.movimentacoesProdutoId() === produto.id) {
           this.carregarMovimentacoes();
         }
       },
       error: (err: unknown) => {
-        this.salvandoEntrada = false;
-        this.entradaErro = mensagemDeErro(err, 'Não foi possível registrar a entrada.');
+        this.salvandoEntrada.set(false);
+        this.entradaErro.set(mensagemDeErro(err, 'Não foi possível registrar a entrada.'));
       }
     });
   }
 
   alternarMovimentacoes(produto: Produto): void {
-    if (this.movimentacoesProdutoId === produto.id) {
-      this.movimentacoesProdutoId = null;
-      this.movimentacoes = [];
+    if (this.movimentacoesProdutoId() === produto.id) {
+      this.movimentacoesProdutoId.set(null);
+      this.movimentacoes.set([]);
       return;
     }
-    this.movimentacoesProdutoId = produto.id;
-    this.movPagina = 0;
+    this.movimentacoesProdutoId.set(produto.id);
+    this.movPagina.set(0);
     this.carregarMovimentacoes();
   }
 
   carregarMovimentacoes(): void {
-    if (this.movimentacoesProdutoId === null) return;
+    const id = this.movimentacoesProdutoId();
+    if (id === null) return;
 
-    this.carregandoMovimentacoes = true;
-    this.produtoService.listarMovimentacoes(this.movimentacoesProdutoId, {
-      page: this.movPagina,
+    this.carregandoMovimentacoes.set(true);
+    this.produtoService.listarMovimentacoes(id, {
+      page: this.movPagina(),
       size: TAMANHO_MOVIMENTACOES
     }).subscribe({
       next: res => {
-        this.movimentacoes = res.conteudo;
-        this.movPagina = res.pagina;
-        this.movTotalPaginas = res.totalPaginas;
-        this.carregandoMovimentacoes = false;
+        this.movimentacoes.set(res.conteudo);
+        this.movPagina.set(res.pagina);
+        this.movTotalPaginas.set(res.totalPaginas);
+        this.carregandoMovimentacoes.set(false);
       },
       error: (err: unknown) => {
-        this.carregandoMovimentacoes = false;
-        this.erroLista = mensagemDeErro(err, 'Não foi possível carregar as movimentações.');
+        this.carregandoMovimentacoes.set(false);
+        this.erroLista.set(mensagemDeErro(err, 'Não foi possível carregar as movimentações.'));
       }
     });
   }
 
   movAnterior(): void {
-    if (this.movPagina > 0) {
-      this.movPagina--;
+    if (this.movPagina() > 0) {
+      this.movPagina.update(p => p - 1);
       this.carregarMovimentacoes();
     }
   }
 
   movProxima(): void {
-    if (this.movPagina < this.movTotalPaginas - 1) {
-      this.movPagina++;
+    if (this.movPagina() < this.movTotalPaginas() - 1) {
+      this.movPagina.update(p => p + 1);
       this.carregarMovimentacoes();
     }
   }

@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
@@ -17,22 +17,28 @@ import { DocumentoPipe } from '../../pipes/documento.pipe';
 })
 export class EmpresaFornecedorComponent implements OnInit {
 
-  empresas: Empresa[] = [];
-  fornecedores: Fornecedor[] = [];
+  readonly empresas = signal<Empresa[]>([]);
+  readonly fornecedores = signal<Fornecedor[]>([]);
 
-  empresaSelecionadaId: number | null = null;
-  fornecedorSelecionadoId: number | null = null;
+  readonly empresaSelecionadaId = signal<number | null>(null);
+  readonly fornecedorSelecionadoId = signal<number | null>(null);
 
-  empresaSelecionada: Empresa | null = null;
-  fornecedorSelecionado: Fornecedor | null = null;
+  readonly empresaSelecionada = computed(() => {
+    const id = this.empresaSelecionadaId();
+    return id ? this.empresas().find(e => e.id === id) ?? null : null;
+  });
 
-  carregandoEmpresas = false;
-  carregandoFornecedores = false;
+  readonly fornecedorSelecionado = computed(() => {
+    const id = this.fornecedorSelecionadoId();
+    return id ? this.fornecedores().find(f => f.id === id) ?? null : null;
+  });
+
+  readonly carregandoEmpresas = signal(false);
+  readonly carregandoFornecedores = signal(false);
 
   constructor(
     private empresaService: EmpresaService,
-    private fornecedorService: FornecedorService,
-    private cdr: ChangeDetectorRef
+    private fornecedorService: FornecedorService
   ) {}
 
   ngOnInit(): void {
@@ -41,46 +47,30 @@ export class EmpresaFornecedorComponent implements OnInit {
   }
 
   listarEmpresas(): void {
-    this.carregandoEmpresas = true;
+    this.carregandoEmpresas.set(true);
 
     this.empresaService.listarTodas()
-      .pipe(
-        finalize(() => {
-          this.carregandoEmpresas = false;
-          this.cdr.detectChanges();
-        })
-      )
+      .pipe(finalize(() => this.carregandoEmpresas.set(false)))
       .subscribe({
-        next: empresas => {
-          this.empresas = empresas;
-        }
+        next: empresas => this.empresas.set(empresas)
       });
   }
 
   listarFornecedores(): void {
-    this.carregandoFornecedores = true;
+    this.carregandoFornecedores.set(true);
 
     this.fornecedorService.listarTodos()
-      .pipe(
-        finalize(() => {
-          this.carregandoFornecedores = false;
-          this.cdr.detectChanges();
-        })
-      )
+      .pipe(finalize(() => this.carregandoFornecedores.set(false)))
       .subscribe({
-        next: fornecedores => {
-          this.fornecedores = fornecedores;
-        }
+        next: fornecedores => this.fornecedores.set(fornecedores)
       });
   }
 
   selecionarEmpresaPorId(id: number | null): void {
-    this.empresaSelecionadaId = id;
-    this.empresaSelecionada = id ? this.empresas.find(e => e.id === id) ?? null : null;
+    this.empresaSelecionadaId.set(id);
   }
 
   selecionarFornecedorPorId(id: number | null): void {
-    this.fornecedorSelecionadoId = id;
-    this.fornecedorSelecionado = id ? this.fornecedores.find(f => f.id === id) ?? null : null;
+    this.fornecedorSelecionadoId.set(id);
   }
 }

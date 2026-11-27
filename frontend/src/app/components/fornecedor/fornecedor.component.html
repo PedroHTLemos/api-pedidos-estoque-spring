@@ -1,54 +1,60 @@
 <div class="page-container">
 
   <div class="card">
-    <h2>{{ editando ? 'Editar Fornecedor' : 'Cadastro de Fornecedor' }}</h2>
+    <h2>{{ editando() ? 'Editar Fornecedor' : 'Cadastro de Fornecedor' }}</h2>
 
-    <div class="alert-error" *ngIf="erro">{{ erro }}</div>
+    <div class="alert-error" *ngIf="erro()">{{ erro() }}</div>
 
     <form (ngSubmit)="salvarFornecedor()">
 
       <div class="form-grid">
         <input type="text" placeholder="Nome"
-               [(ngModel)]="fornecedorForm.nome"
+               [ngModel]="fornecedorForm().nome"
+               (ngModelChange)="atualizarCampo('nome', $event)"
                name="nome" required>
 
         <input type="text" placeholder="CPF/CNPJ"
-               [(ngModel)]="fornecedorForm.cpfCnpj"
+               [ngModel]="fornecedorForm().cpfCnpj"
+               (ngModelChange)="atualizarCampo('cpfCnpj', $event)"
                name="cpfCnpj"
-               [disabled]="editando"
+               [disabled]="editando()"
                required>
 
         <input type="text" placeholder="RG"
-               [(ngModel)]="fornecedorForm.rg"
+               [ngModel]="fornecedorForm().rg"
+               (ngModelChange)="atualizarCampo('rg', $event)"
                name="rg">
 
         <input type="date"
-               [(ngModel)]="fornecedorForm.dataNascimento"
+               [ngModel]="fornecedorForm().dataNascimento"
+               (ngModelChange)="atualizarCampo('dataNascimento', $event)"
                name="dataNascimento">
 
         <input type="email" placeholder="Email"
-               [(ngModel)]="fornecedorForm.email"
+               [ngModel]="fornecedorForm().email"
+               (ngModelChange)="atualizarCampo('email', $event)"
                name="email" required>
 
         <div>
           <input type="text" placeholder="CEP"
-                 [(ngModel)]="fornecedorForm.cep"
+                 [ngModel]="fornecedorForm().cep"
+                 (ngModelChange)="atualizarCampo('cep', $event)"
                  name="cep"
                  (blur)="validarCep()"
                  required>
-          <small *ngIf="cepInfo" style="color: #155724;">{{ cepInfo }}</small>
-          <small *ngIf="cepErro" style="color: #721c24;">{{ cepErro }}</small>
+          <small *ngIf="cepInfo()" style="color: #155724;">{{ cepInfo() }}</small>
+          <small *ngIf="cepErro()" style="color: #721c24;">{{ cepErro() }}</small>
         </div>
       </div>
 
       <div class="button-group">
         <button type="submit" class="btn-primary">
-          {{ editando ? 'Atualizar' : 'Salvar' }}
+          {{ editando() ? 'Atualizar' : 'Salvar' }}
         </button>
 
         <button type="button"
                 class="btn-secondary"
-                *ngIf="editando"
+                *ngIf="editando()"
                 (click)="resetForm()">
           Cancelar
         </button>
@@ -79,7 +85,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let f of fornecedores">
+        <tr *ngFor="let f of fornecedores()">
           <td>{{ f.nome }}</td>
           <td>{{ f.cpfCnpj | documento }}</td>
           <td>{{ f.email }}</td>
@@ -90,16 +96,16 @@
             <button class="btn-delete" (click)="excluirFornecedor(f.id)">Excluir</button>
           </td>
         </tr>
-        <tr *ngIf="!carregando && fornecedores.length === 0">
+        <tr *ngIf="!carregando() && fornecedores().length === 0">
           <td colspan="6">Nenhum fornecedor encontrado.</td>
         </tr>
       </tbody>
     </table>
 
     <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
-      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina === 0">Anterior</button>
-      <span>Página {{ pagina + 1 }} de {{ totalPaginas || 1 }} · {{ totalElementos }} registro(s)</span>
-      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina >= totalPaginas - 1">Próxima</button>
+      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina() === 0">Anterior</button>
+      <span>Página {{ pagina() + 1 }} de {{ totalPaginas() || 1 }} · {{ totalElementos() }} registro(s)</span>
+      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina() >= totalPaginas() - 1">Próxima</button>
     </div>
   </div>
 
