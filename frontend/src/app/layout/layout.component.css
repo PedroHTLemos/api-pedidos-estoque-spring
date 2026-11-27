@@ -1,6 +1,66 @@
-.content {
-  margin-top: 70px;
-  padding: 30px 40px;
-  background-color: var(--background);
-  min-height: calc(100vh - 70px);
+.contenedor {
+  height: 100vh;
+}
+
+.menu {
+  width: 248px;
+  border-right: 1px solid var(--cor-borda);
+  background: #fff;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 20px 16px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cor-primaria);
+}
+
+.ativo {
+  background: #eef2ff;
+  color: var(--cor-primaria);
+  font-weight: 600;
+}
+
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  color: var(--cor-texto);
+  border-bottom: 1px solid var(--cor-borda);
+  gap: 8px;
+}
+
+.titulo {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.espaco {
+  flex: 1;
+}
+
+.conteudo {
+  box-sizing: border-box;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+}
+
+.conta-email {
+  padding: 12px 16px 8px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .conteudo {
+    padding: 16px;
+  }
 }

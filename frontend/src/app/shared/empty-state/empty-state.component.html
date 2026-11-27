@@ -1,0 +1,8 @@
+<div class="vazio">
+  <span class="material-symbols-outlined icone">{{ icone() }}</span>
+  <p class="mensagem">{{ mensagem() }}</p>
+  @if (descricao()) {
+    <p class="descricao">{{ descricao() }}</p>
+  }
+  <ng-content />
+</div>

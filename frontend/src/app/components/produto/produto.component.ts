@@ -8,6 +8,8 @@ import { Produto } from '../../models/produto.model';
 import { Movimentacao, ROTULO_TIPO_MOVIMENTACAO } from '../../models/movimentacao.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
 import { DocumentoPipe } from '../../pipes/documento.pipe';
+import { ConfirmacaoService } from '../../shared/confirmacao/confirmacao.service';
+import { filter, switchMap } from 'rxjs';
 
 interface ProdutoForm {
   sku: string;
@@ -68,7 +70,8 @@ export class ProdutoComponent implements OnInit {
 
   constructor(
     private produtoService: ProdutoService,
-    private fornecedorService: FornecedorService
+    private fornecedorService: FornecedorService,
+    private confirmacao: ConfirmacaoService
   ) {}
 
   ngOnInit(): void {
@@ -173,10 +176,16 @@ export class ProdutoComponent implements OnInit {
   }
 
   desativarProduto(produto: Produto): void {
-    if (!confirm(`Deseja realmente desativar o produto ${produto.sku}?`)) return;
-
     this.erroLista.set('');
-    this.produtoService.desativar(produto.id).subscribe({
+    this.confirmacao.confirmar({
+      titulo: 'Desativar produto',
+      mensagem: `Desativar o produto ${produto.sku}? Ele deixa de aparecer nos novos pedidos, mas o histórico é preservado.`,
+      textoConfirmar: 'Desativar',
+      perigo: true
+    }).pipe(
+      filter(confirmada => confirmada),
+      switchMap(() => this.produtoService.desativar(produto.id))
+    ).subscribe({
       next: () => {
         if (this.produtoEditandoId() === produto.id) {
           this.resetForm();

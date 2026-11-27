@@ -1,0 +1,64 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <h2 mat-dialog-title>{{ editando ? 'Editar empresa' : 'Nova empresa' }}</h2>
+
+  <mat-dialog-content>
+    @if (salvando()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    <div class="grade">
+      <mat-form-field appearance="outline">
+        <mat-label>Nome fantasia</mat-label>
+        <input matInput formControlName="nomeFantasia" maxlength="255">
+        <mat-error>{{ mensagemDe(form.controls.nomeFantasia) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>CNPJ</mat-label>
+        <input matInput formControlName="cnpj" mascara="cpf-cnpj" inputmode="numeric">
+        @if (editando) {
+          <mat-hint>O CNPJ não pode ser alterado após o cadastro.</mat-hint>
+        }
+        <mat-error>{{ mensagemDe(form.controls.cnpj) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>CEP</mat-label>
+        <input matInput formControlName="cep" mascara="cep" inputmode="numeric" (blur)="validarCep()">
+        <mat-hint>{{ cepInfo() }}</mat-hint>
+        <mat-error>{{ mensagemDe(form.controls.cep) }}</mat-error>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="campo-largo">
+      <mat-label>Fornecedores vinculados</mat-label>
+      <mat-chip-grid #grade aria-label="Fornecedores selecionados">
+        @for (fornecedor of selecionados(); track fornecedor.id) {
+          <mat-chip-row (removed)="remover(fornecedor)">
+            {{ fornecedor.nome }} · {{ fornecedor.cpfCnpj | documento }}
+            <button matChipRemove [attr.aria-label]="'Remover ' + fornecedor.nome">
+              <mat-icon>cancel</mat-icon>
+            </button>
+          </mat-chip-row>
+        }
+      </mat-chip-grid>
+      <input placeholder="Pesquise por nome ou CPF/CNPJ"
+             [formControl]="busca"
+             [matChipInputFor]="grade"
+             [matAutocomplete]="auto">
+      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selecionar($event)">
+        @for (fornecedor of sugestoes(); track fornecedor.id) {
+          <mat-option [value]="fornecedor">{{ fornecedor.nome }} · {{ fornecedor.cpfCnpj | documento }}</mat-option>
+        }
+      </mat-autocomplete>
+      <mat-hint>Digite para pesquisar e escolha um ou mais fornecedores.</mat-hint>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false">Cancelar</button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">
+      {{ editando ? 'Salvar alterações' : 'Cadastrar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

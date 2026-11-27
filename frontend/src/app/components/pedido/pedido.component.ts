@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { forkJoin, map } from 'rxjs';
+import { filter, forkJoin, map, switchMap } from 'rxjs';
 import { EmpresaService } from '../../services/empresa.service';
 import { FiltroPedido, PedidoService } from '../../services/pedido.service';
 import { ProdutoService } from '../../services/produto.service';
@@ -10,6 +10,7 @@ import { ItemPedidoRequest, Pedido, StatusPedido } from '../../models/pedido.mod
 import { Produto } from '../../models/produto.model';
 import { TAMANHO_MAXIMO_PAGINA } from '../../models/pagina.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
+import { ConfirmacaoService } from '../../shared/confirmacao/confirmacao.service';
 
 interface LinhaItem {
   produtoId: number | null;
@@ -69,7 +70,8 @@ export class PedidoComponent implements OnInit {
   constructor(
     private empresaService: EmpresaService,
     private produtoService: ProdutoService,
-    private pedidoService: PedidoService
+    private pedidoService: PedidoService,
+    private confirmacao: ConfirmacaoService
   ) {}
 
   ngOnInit(): void {
@@ -172,11 +174,19 @@ export class PedidoComponent implements OnInit {
   }
 
   cancelarPedido(pedido: Pedido): void {
-    if (!confirm(`Deseja realmente cancelar o pedido nº ${pedido.id}? O estoque será devolvido.`)) return;
-
     this.erroLista.set('');
-    this.cancelandoId.set(pedido.id);
-    this.pedidoService.cancelar(pedido.id).subscribe({
+    this.confirmacao.confirmar({
+      titulo: 'Cancelar pedido',
+      mensagem: `Cancelar o pedido nº ${pedido.id}? O estoque dos itens será devolvido.`,
+      textoConfirmar: 'Cancelar pedido',
+      perigo: true
+    }).pipe(
+      filter(confirmada => confirmada),
+      switchMap(() => {
+        this.cancelandoId.set(pedido.id);
+        return this.pedidoService.cancelar(pedido.id);
+      })
+    ).subscribe({
       next: atualizado => {
         this.cancelandoId.set(null);
         this.pedidos.update(ps => ps.map(p => p.id === atualizado.id ? atualizado : p));

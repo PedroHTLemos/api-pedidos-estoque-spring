@@ -1,0 +1,11 @@
+<header class="cabecalho">
+  <div class="textos">
+    <h1>{{ titulo() }}</h1>
+    @if (subtitulo()) {
+      <p>{{ subtitulo() }}</p>
+    }
+  </div>
+  <div class="acoes">
+    <ng-content select="[acoes]" />
+  </div>
+</header>

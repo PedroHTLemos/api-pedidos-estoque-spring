@@ -47,10 +47,11 @@ describe('EmpresaComponent (zoneless)', () => {
 
     await fixture.whenStable();
 
-    const linhas = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
+    const linhas = (fixture.nativeElement as HTMLElement).querySelectorAll('tr.mat-mdc-row');
     const textos = Array.from(linhas).map(tr => tr.textContent ?? '');
     expect(textos.some(t => t.includes('Empresa Alfa'))).toBe(true);
     expect(textos.some(t => t.includes('Empresa Beta'))).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('2 registro(s)');
+    const rotulo = (fixture.nativeElement as HTMLElement).querySelector('.mat-mdc-paginator-range-label')?.textContent ?? '';
+    expect(rotulo).toContain('of 2');
   });
 });

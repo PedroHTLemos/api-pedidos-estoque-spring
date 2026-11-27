@@ -1,92 +1,81 @@
-<div class="page-container">
+<app-page-header titulo="Empresas" subtitulo="Empresas atendidas e os fornecedores vinculados a cada uma.">
+  <button acoes mat-flat-button color="primary" type="button" (click)="novo()">
+    <mat-icon>add</mat-icon>
+    Nova empresa
+  </button>
+</app-page-header>
 
-  <div class="card">
-    <h2>{{ editando() ? 'Editar Empresa' : 'Cadastro de Empresa' }}</h2>
+<mat-card appearance="outlined" class="cartao">
+  <form class="barra-filtros" [formGroup]="filtroForm" (ngSubmit)="aplicarFiltro()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Nome fantasia</mat-label>
+      <input matInput formControlName="nome" placeholder="Ex.: Atlântica">
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>CNPJ</mat-label>
+      <input matInput formControlName="cnpj" mascara="cpf-cnpj" inputmode="numeric">
+    </mat-form-field>
+    <button mat-flat-button type="submit">Filtrar</button>
+    <button mat-stroked-button type="button" (click)="limparFiltro()">Limpar</button>
+  </form>
 
-    <div class="alert-error" *ngIf="erro()">{{ erro() }}</div>
+  <mat-progress-bar mode="indeterminate" [style.visibility]="carregando() ? 'visible' : 'hidden'" />
 
-    <form (ngSubmit)="salvarEmpresa()">
+  @if (!carregando() && dados().length === 0) {
+    <app-empty-state icone="domain" mensagem="Nenhuma empresa encontrada."
+                     descricao="Ajuste os filtros ou cadastre uma nova empresa.">
+      <button mat-stroked-button type="button" (click)="novo()">Cadastrar empresa</button>
+    </app-empty-state>
+  } @else {
+    <table mat-table [dataSource]="dados()" class="tabela">
+      <ng-container matColumnDef="nomeFantasia">
+        <th mat-header-cell *matHeaderCellDef>Nome fantasia</th>
+        <td mat-cell *matCellDef="let e"><span class="principal">{{ e.nomeFantasia }}</span></td>
+      </ng-container>
 
-      <div class="form-grid">
-        <input type="text" placeholder="Nome Fantasia" [ngModel]="empresaForm().nomeFantasia" (ngModelChange)="atualizarCampo('nomeFantasia', $event)" name="nomeFantasia" required>
-        <input type="text" placeholder="CNPJ" [ngModel]="empresaForm().cnpj" (ngModelChange)="atualizarCampo('cnpj', $event)" name="cnpj" [disabled]="editando()" required>
-        <div>
-          <input type="text" placeholder="CEP" [ngModel]="empresaForm().cep" (ngModelChange)="atualizarCampo('cep', $event)" name="cep" (blur)="validarCep()" required>
-          <small *ngIf="cepInfo()" style="color: #155724;">{{ cepInfo() }}</small>
-          <small *ngIf="cepErro()" style="color: #721c24;">{{ cepErro() }}</small>
-        </div>
-      </div>
+      <ng-container matColumnDef="cnpj">
+        <th mat-header-cell *matHeaderCellDef>CNPJ</th>
+        <td mat-cell *matCellDef="let e">{{ e.cnpj | documento }}</td>
+      </ng-container>
 
-      <div class="dropdown-container">
-        <button type="button" (click)="toggleDropdown()">
-          Selecionar Fornecedores ({{ empresaForm().fornecedorIds.length }})
-        </button>
-        <div class="dropdown-list" *ngIf="dropdownAberto()">
-          <div *ngFor="let f of fornecedores()">
-            <label>
-              <input type="checkbox"
-                     [checked]="isFornecedorSelecionado(f.id)"
-                     (change)="toggleFornecedor(f.id)">
-              {{ f.nome }}
-            </label>
-          </div>
-        </div>
-      </div>
+      <ng-container matColumnDef="cep">
+        <th mat-header-cell *matHeaderCellDef>CEP</th>
+        <td mat-cell *matCellDef="let e">{{ e.cep | cep }}</td>
+      </ng-container>
 
-      <div class="button-group">
-        <button type="submit" class="btn-primary">
-          {{ editando() ? 'Atualizar' : 'Salvar' }}
-        </button>
-        <button type="button" class="btn-secondary" *ngIf="editando()" (click)="resetForm()">Cancelar</button>
-      </div>
+      <ng-container matColumnDef="uf">
+        <th mat-header-cell *matHeaderCellDef>UF</th>
+        <td mat-cell *matCellDef="let e">{{ e.uf ?? '—' }}</td>
+      </ng-container>
 
-    </form>
-  </div>
+      <ng-container matColumnDef="fornecedores">
+        <th mat-header-cell *matHeaderCellDef>Vínculos</th>
+        <td mat-cell *matCellDef="let e">
+          <app-status-chip tipo="neutro" [texto]="e.fornecedores.length + ' fornecedor(es)'" icone="groups" />
+        </td>
+      </ng-container>
 
-  <div class="card">
-    <h2>Lista de Empresas</h2>
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef class="coluna-acoes">Ações</th>
+        <td mat-cell *matCellDef="let e" class="coluna-acoes">
+          <button mat-icon-button type="button" matTooltip="Editar" aria-label="Editar empresa" (click)="editar(e)">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button type="button" matTooltip="Excluir" aria-label="Excluir empresa" class="perigo" (click)="excluir(e)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
 
-    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
-      <input type="text" placeholder="Filtrar por Nome" [(ngModel)]="filtroNome" name="filtroNome">
-      <input type="text" placeholder="Filtrar por CNPJ" [(ngModel)]="filtroCnpj" name="filtroCnpj">
-      <button type="button" (click)="aplicarFiltro()" class="btn-primary">Filtrar</button>
-      <button type="button" (click)="limparFiltro()" class="btn-secondary">Limpar</button>
-    </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>Nome Fantasia</th>
-          <th>CNPJ</th>
-          <th>CEP</th>
-          <th>UF</th>
-          <th>N° Fornecedores</th>
-          <th>Ações</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let e of empresas()">
-          <td>{{ e.nomeFantasia }}</td>
-          <td>{{ e.cnpj | documento }}</td>
-          <td>{{ e.cep | cep }}</td>
-          <td>{{ e.uf ?? '—' }}</td>
-          <td>{{ fornecedoresSelecionados(e) }}</td>
-          <td>
-            <button class="btn-edit" (click)="editarEmpresa(e)">Editar</button>
-            <button class="btn-delete" (click)="excluirEmpresa(e.id)">Excluir</button>
-          </td>
-        </tr>
-        <tr *ngIf="!carregando() && empresas().length === 0">
-          <td colspan="6">Nenhuma empresa encontrada.</td>
-        </tr>
-      </tbody>
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let linha; columns: colunas"></tr>
     </table>
+  }
 
-    <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
-      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina() === 0">Anterior</button>
-      <span>Página {{ pagina() + 1 }} de {{ totalPaginas() || 1 }} · {{ totalElementos() }} registro(s)</span>
-      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina() >= totalPaginas() - 1">Próxima</button>
-    </div>
-  </div>
-
-</div>
+  <mat-paginator [length]="total()"
+                 [pageSize]="tamanhoPagina"
+                 [pageIndex]="pagina()"
+                 [hidePageSize]="true"
+                 [showFirstLastButtons]="true"
+                 (page)="onPage($event)" />
+</mat-card>

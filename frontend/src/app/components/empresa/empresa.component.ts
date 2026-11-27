@@ -1,212 +1,152 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { MatTableModule } from '@angular/material/table';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatCardModule } from '@angular/material/card';
+import { filter, finalize, switchMap } from 'rxjs';
 import { EmpresaService } from '../../services/empresa.service';
-import { FornecedorService } from '../../services/fornecedor.service';
-import { CepService } from '../../services/cep.service';
 import { Empresa } from '../../models/empresa.model';
-import { Fornecedor } from '../../models/fornecedor.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
 import { CepPipe } from '../../pipes/cep.pipe';
 import { DocumentoPipe } from '../../pipes/documento.pipe';
-
-interface EmpresaForm {
-  cnpj: string;
-  nomeFantasia: string;
-  cep: string;
-  fornecedorIds: number[];
-}
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { StatusChipComponent } from '../../shared/status-chip/status-chip.component';
+import { ConfirmacaoService } from '../../shared/confirmacao/confirmacao.service';
+import { NotificacaoService } from '../../shared/notificacao/notificacao.service';
+import { MascaraDirective } from '../../shared/mascara/mascara.directive';
+import { somenteDigitos } from '../../shared/mascara/mascara';
+import { EmpresaFormDialogComponent } from './empresa-form-dialog.component';
 
 const TAMANHO_PAGINA = 20;
-
-function formularioVazio(): EmpresaForm {
-  return { cnpj: '', nomeFantasia: '', cep: '', fornecedorIds: [] };
-}
 
 @Component({
   selector: 'app-empresa',
   standalone: true,
-  imports: [CommonModule, FormsModule, DocumentoPipe, CepPipe],
+  imports: [
+    ReactiveFormsModule,
+    MatTableModule,
+    MatPaginatorModule,
+    MatButtonModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatTooltipModule,
+    MatProgressBarModule,
+    MatCardModule,
+    DocumentoPipe,
+    CepPipe,
+    PageHeaderComponent,
+    EmptyStateComponent,
+    StatusChipComponent,
+    MascaraDirective
+  ],
   templateUrl: './empresa.component.html',
-  styleUrls: ['./empresa.component.css']
+  styleUrl: './empresa.component.css'
 })
 export class EmpresaComponent implements OnInit {
 
-  readonly empresas = signal<Empresa[]>([]);
-  readonly fornecedores = signal<Fornecedor[]>([]);
-  readonly dropdownAberto = signal(false);
+  private readonly empresaService = inject(EmpresaService);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmacao = inject(ConfirmacaoService);
+  private readonly notificacao = inject(NotificacaoService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  readonly empresaForm = signal<EmpresaForm>(formularioVazio());
-  readonly empresaEditandoId = signal<number | null>(null);
-  readonly editando = computed(() => this.empresaEditandoId() !== null);
-  readonly erro = signal('');
-  readonly cepInfo = signal('');
-  readonly cepErro = signal('');
+  readonly colunas = ['nomeFantasia', 'cnpj', 'cep', 'uf', 'fornecedores', 'acoes'];
+  readonly tamanhoPagina = TAMANHO_PAGINA;
 
-  filtroNome = '';
-  filtroCnpj = '';
+  readonly filtroForm = inject(FormBuilder).nonNullable.group({ nome: '', cnpj: '' });
+  private readonly filtro = signal({ nome: '', cnpj: '' });
+
+  readonly dados = signal<Empresa[]>([]);
   readonly pagina = signal(0);
-  readonly totalPaginas = signal(0);
-  readonly totalElementos = signal(0);
+  readonly total = signal(0);
   readonly carregando = signal(false);
 
-  constructor(
-    private empresaService: EmpresaService,
-    private fornecedorService: FornecedorService,
-    private cepService: CepService
-  ) {}
-
   ngOnInit(): void {
-    this.carregarEmpresas();
-    this.carregarFornecedores();
-  }
-
-  carregarEmpresas(): void {
-    this.carregando.set(true);
-    this.empresaService.listar(
-      { nome: this.filtroNome, cnpj: this.filtroCnpj },
-      { page: this.pagina(), size: TAMANHO_PAGINA, sort: 'nomeFantasia,asc' }
-    ).subscribe({
-      next: res => {
-        this.empresas.set(res.conteudo);
-        this.pagina.set(res.pagina);
-        this.totalPaginas.set(res.totalPaginas);
-        this.totalElementos.set(res.totalElementos);
-        this.carregando.set(false);
-      },
-      error: (err: unknown) => {
-        this.carregando.set(false);
-        this.erro.set(mensagemDeErro(err, 'Não foi possível carregar as empresas.'));
-      }
-    });
-  }
-
-  carregarFornecedores(): void {
-    this.fornecedorService.listarTodos().subscribe(res => this.fornecedores.set(res));
+    this.carregar();
   }
 
   aplicarFiltro(): void {
+    const { nome, cnpj } = this.filtroForm.getRawValue();
+    this.filtro.set({ nome: nome.trim(), cnpj: somenteDigitos(cnpj) });
     this.pagina.set(0);
-    this.carregarEmpresas();
+    this.carregar();
   }
 
   limparFiltro(): void {
-    this.filtroNome = '';
-    this.filtroCnpj = '';
-    this.pagina.set(0);
-    this.carregarEmpresas();
+    this.filtroForm.setValue({ nome: '', cnpj: '' });
+    this.aplicarFiltro();
   }
 
-  paginaAnterior(): void {
-    if (this.pagina() > 0) {
-      this.pagina.update(p => p - 1);
-      this.carregarEmpresas();
-    }
+  onPage(evento: PageEvent): void {
+    this.pagina.set(evento.pageIndex);
+    this.carregar();
   }
 
-  proximaPagina(): void {
-    if (this.pagina() < this.totalPaginas() - 1) {
-      this.pagina.update(p => p + 1);
-      this.carregarEmpresas();
-    }
+  novo(): void {
+    this.abrirFormulario(null);
   }
 
-  atualizarCampo<K extends keyof EmpresaForm>(campo: K, valor: EmpresaForm[K]): void {
-    this.empresaForm.update(f => ({ ...f, [campo]: valor }));
+  editar(empresa: Empresa): void {
+    this.abrirFormulario(empresa);
   }
 
-  toggleDropdown(): void {
-    this.dropdownAberto.update(aberto => !aberto);
-  }
-
-  isFornecedorSelecionado(id: number): boolean {
-    return this.empresaForm().fornecedorIds.includes(id);
-  }
-
-  toggleFornecedor(id: number): void {
-    this.empresaForm.update(f => ({
-      ...f,
-      fornecedorIds: f.fornecedorIds.includes(id)
-        ? f.fornecedorIds.filter(x => x !== id)
-        : [...f.fornecedorIds, id]
-    }));
-  }
-
-  salvarEmpresa(): void {
-    this.erro.set('');
-    const { cnpj, nomeFantasia, cep, fornecedorIds } = this.empresaForm();
-    const id = this.empresaEditandoId();
-
-    const operacao = id !== null
-      ? this.empresaService.atualizar(id, { nomeFantasia, cep, fornecedorIds })
-      : this.empresaService.criar({ cnpj, nomeFantasia, cep, fornecedorIds });
-
-    operacao.subscribe({
+  excluir(empresa: Empresa): void {
+    this.confirmacao.confirmar({
+      titulo: 'Excluir empresa',
+      mensagem: `Excluir "${empresa.nomeFantasia}"? Esta ação não pode ser desfeita.`,
+      textoConfirmar: 'Excluir',
+      perigo: true
+    }).pipe(
+      filter(confirmada => confirmada),
+      switchMap(() => this.empresaService.excluir(empresa.id))
+    ).subscribe({
       next: () => {
-        this.resetForm();
-        this.carregarEmpresas();
-      },
-      error: (err: unknown) => {
-        this.erro.set(mensagemDeErro(err, 'Não foi possível salvar a empresa.'));
-      }
-    });
-  }
-
-  editarEmpresa(empresa: Empresa): void {
-    this.erro.set('');
-    this.empresaForm.set({
-      cnpj: empresa.cnpj,
-      nomeFantasia: empresa.nomeFantasia,
-      cep: empresa.cep,
-      fornecedorIds: empresa.fornecedores.map(f => f.id)
-    });
-    this.empresaEditandoId.set(empresa.id);
-    this.dropdownAberto.set(false);
-    this.cepInfo.set('');
-    this.cepErro.set('');
-  }
-
-  excluirEmpresa(id: number): void {
-    if (!confirm('Deseja realmente excluir?')) return;
-
-    this.erro.set('');
-    this.empresaService.excluir(id).subscribe({
-      next: () => {
-        if (this.empresas().length === 1 && this.pagina() > 0) {
+        this.notificacao.sucesso('Empresa excluída.');
+        if (this.dados().length === 1 && this.pagina() > 0) {
           this.pagina.update(p => p - 1);
         }
-        this.carregarEmpresas();
+        this.carregar();
       },
-      error: (err: unknown) => {
-        this.erro.set(mensagemDeErro(err, 'Não foi possível excluir a empresa.'));
-      }
+      error: (err: unknown) => this.notificacao.erro(mensagemDeErro(err, 'Não foi possível excluir a empresa.'))
     });
   }
 
-  validarCep(): void {
-    this.cepInfo.set('');
-    this.cepErro.set('');
-    const cep = this.empresaForm().cep;
-    if (!cep.trim()) return;
-
-    this.cepService.consultar(cep).subscribe({
-      next: local => this.cepInfo.set(`${local.cidade}/${local.uf}`),
-      error: (err: unknown) => {
-        this.cepErro.set(err instanceof Error ? err.message : 'Não foi possível validar o CEP agora.');
-      }
+  private abrirFormulario(empresa: Empresa | null): void {
+    this.dialog.open(EmpresaFormDialogComponent, {
+      data: { empresa },
+      width: '640px',
+      autoFocus: 'first-tabbable'
+    }).afterClosed().subscribe(salvou => {
+      if (salvou) this.carregar();
     });
   }
 
-  resetForm(): void {
-    this.empresaForm.set(formularioVazio());
-    this.empresaEditandoId.set(null);
-    this.dropdownAberto.set(false);
-    this.erro.set('');
-    this.cepInfo.set('');
-    this.cepErro.set('');
-  }
-
-  fornecedoresSelecionados(empresa: Empresa): number {
-    return empresa.fornecedores.length;
+  private carregar(): void {
+    this.carregando.set(true);
+    const filtro = this.filtro();
+    this.empresaService.listar(
+      { nome: filtro.nome, cnpj: filtro.cnpj },
+      { page: this.pagina(), size: TAMANHO_PAGINA, sort: 'nomeFantasia,asc' }
+    ).pipe(
+      finalize(() => this.carregando.set(false)),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: res => {
+        this.dados.set(res.conteudo);
+        this.pagina.set(res.pagina);
+        this.total.set(res.totalElementos);
+      },
+      error: (err: unknown) => this.notificacao.erro(mensagemDeErro(err, 'Não foi possível carregar as empresas.'))
+    });
   }
 }

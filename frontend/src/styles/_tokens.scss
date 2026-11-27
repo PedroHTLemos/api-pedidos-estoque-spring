@@ -1,0 +1,33 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+$cor-primaria: map.get(mat.$blue-palette, 40);
+$cor-terciaria: map.get(mat.$azure-palette, 40);
+$cor-superficie: #f8fafc;
+$cor-texto: #0f172a;
+$cor-texto-secundario: #64748b;
+$cor-borda: #e2e8f0;
+$cor-perigo: #dc2626;
+$cor-sucesso: #15803d;
+$cor-aviso: #b45309;
+$fonte: 'Inter', system-ui, sans-serif;
+$raio: 12px;
+$raio-pequeno: 8px;
+$espaco: 8px;
+$sombra-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.05);
+$largura-conteudo: 1120px;
+
+:root {
+  --cor-primaria: #{$cor-primaria};
+  --cor-superficie: #{$cor-superficie};
+  --cor-texto: #{$cor-texto};
+  --cor-texto-secundario: #{$cor-texto-secundario};
+  --cor-borda: #{$cor-borda};
+  --cor-perigo: #{$cor-perigo};
+  --cor-sucesso: #{$cor-sucesso};
+  --cor-aviso: #{$cor-aviso};
+  --raio: #{$raio};
+  --raio-pequeno: #{$raio-pequeno};
+  --espaco: #{$espaco};
+  --sombra-card: #{$sombra-card};
+}

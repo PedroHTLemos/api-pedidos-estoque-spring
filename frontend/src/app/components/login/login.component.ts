@@ -1,34 +1,56 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../services/auth.service';
+import { mensagemDeValidacao } from '../../shared/validadores/validadores';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatProgressSpinnerModule
+  ],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css']
+  styleUrl: './login.component.css'
 })
 export class LoginComponent {
 
-  email = '';
-  senha = '';
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly form = inject(FormBuilder).nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    senha: ['', Validators.required]
+  });
+
   readonly erro = signal('');
   readonly carregando = signal(false);
 
-  constructor(private auth: AuthService, private router: Router) {}
+  readonly mensagemDe = mensagemDeValidacao;
 
-  entrar() {
+  entrar(): void {
     this.erro.set('');
-    this.carregando.set(true);
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
 
-    this.auth.login(this.email, this.senha).subscribe({
-      next: () => {
-        this.carregando.set(false);
-        this.router.navigate(['/']);
-      },
+    const { email, senha } = this.form.getRawValue();
+    this.carregando.set(true);
+    this.auth.login(email, senha).subscribe({
+      next: () => this.router.navigateByUrl('/'),
       error: (err: HttpErrorResponse) => {
         this.carregando.set(false);
         this.erro.set(err.status === 401

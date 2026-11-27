@@ -1,29 +1,50 @@
 import { Routes } from '@angular/router';
-import { LayoutComponent } from './layout/layout.component';
-import { HomeComponent } from './components/home/home.component';
-import { EmpresaComponent } from './components/empresa/empresa.component';
-import { FornecedorComponent } from './components/fornecedor/fornecedor.component';
-import { EmpresaFornecedorComponent } from './components/empresa-fornecedor/empresa-fornecedor.component';
-import { ProdutoComponent } from './components/produto/produto.component';
-import { PedidoComponent } from './components/pedido/pedido.component';
-import { LoginComponent } from './components/login/login.component';
-import { CadastroComponent } from './components/cadastro/cadastro.component';
 import { authGuard } from './auth/auth.guard';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent },
-  { path: 'cadastro', component: CadastroComponent },
+  {
+    path: 'login',
+    loadComponent: () => import('./components/login/login.component').then(m => m.LoginComponent)
+  },
+  {
+    path: 'cadastro',
+    loadComponent: () => import('./components/cadastro/cadastro.component').then(m => m.CadastroComponent)
+  },
   {
     path: '',
-    component: LayoutComponent,
+    loadComponent: () => import('./layout/layout.component').then(m => m.LayoutComponent),
     canActivate: [authGuard],
     children: [
-      { path: '', component: HomeComponent },
-      { path: 'empresas', component: EmpresaComponent },
-      { path: 'fornecedores', component: FornecedorComponent },
-      { path: 'relacoes', component: EmpresaFornecedorComponent },
-      { path: 'produtos', component: ProdutoComponent },
-      { path: 'pedidos', component: PedidoComponent }
+      {
+        path: '',
+        data: { titulo: 'Início' },
+        loadComponent: () => import('./components/home/home.component').then(m => m.HomeComponent)
+      },
+      {
+        path: 'empresas',
+        data: { titulo: 'Empresas' },
+        loadComponent: () => import('./components/empresa/empresa.component').then(m => m.EmpresaComponent)
+      },
+      {
+        path: 'fornecedores',
+        data: { titulo: 'Fornecedores' },
+        loadComponent: () => import('./components/fornecedor/fornecedor.component').then(m => m.FornecedorComponent)
+      },
+      {
+        path: 'relacoes',
+        data: { titulo: 'Relações' },
+        loadComponent: () => import('./components/empresa-fornecedor/empresa-fornecedor.component').then(m => m.EmpresaFornecedorComponent)
+      },
+      {
+        path: 'produtos',
+        data: { titulo: 'Produtos' },
+        loadComponent: () => import('./components/produto/produto.component').then(m => m.ProdutoComponent)
+      },
+      {
+        path: 'pedidos',
+        data: { titulo: 'Pedidos' },
+        loadComponent: () => import('./components/pedido/pedido.component').then(m => m.PedidoComponent)
+      }
     ]
   }
 ];

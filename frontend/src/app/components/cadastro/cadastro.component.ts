@@ -1,38 +1,60 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, signal } from '@angular/core';
+import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../services/auth.service';
-import { mensagemDeErro } from '../../models/problem-detail.model';
+import { aplicarErrosDoServidor } from '../../shared/erros/erros-servidor';
+import { mensagemDeValidacao } from '../../shared/validadores/validadores';
 
 @Component({
   selector: 'app-cadastro',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatProgressSpinnerModule
+  ],
   templateUrl: './cadastro.component.html',
-  styleUrls: ['./cadastro.component.css']
+  styleUrl: './cadastro.component.css'
 })
 export class CadastroComponent {
 
-  nome = '';
-  email = '';
-  senha = '';
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly form = inject(FormBuilder).nonNullable.group({
+    nome: ['', [Validators.required, Validators.maxLength(255)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    senha: ['', [Validators.required]]
+  });
+
   readonly erro = signal('');
   readonly carregando = signal(false);
 
-  constructor(private auth: AuthService, private router: Router) {}
+  readonly mensagemDe = mensagemDeValidacao;
 
-  cadastrar() {
+  cadastrar(): void {
     this.erro.set('');
-    this.carregando.set(true);
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
 
-    this.auth.registrar({ nome: this.nome, email: this.email, senha: this.senha }).subscribe({
-      next: () => {
-        this.carregando.set(false);
-        this.router.navigate(['/login']);
-      },
+    this.carregando.set(true);
+    this.auth.registrar(this.form.getRawValue()).subscribe({
+      next: () => this.router.navigateByUrl('/login'),
       error: (err: unknown) => {
         this.carregando.set(false);
-        this.erro.set(mensagemDeErro(err, 'Não foi possível concluir o cadastro. Verifique os dados.'));
+        this.erro.set(aplicarErrosDoServidor(this.form, err,
+          'Não foi possível concluir o cadastro. Verifique os dados.'));
       }
     });
   }

@@ -1,0 +1,13 @@
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 16px;
+}
+
+.largo {
+  grid-column: 1 / -1;
+}
+
+mat-progress-bar {
+  margin-bottom: 8px;
+}

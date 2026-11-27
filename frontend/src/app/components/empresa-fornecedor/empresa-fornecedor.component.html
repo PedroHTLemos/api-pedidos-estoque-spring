@@ -1,81 +1,83 @@
-<div class="page-container">
+<app-page-header titulo="Relações" subtitulo="Veja quais fornecedores atendem cada empresa, e para quais empresas cada fornecedor trabalha." />
 
-  <div class="card">
-    <h2>Pesquisar por Empresa</h2>
+<div class="grade">
+  <mat-card appearance="outlined" class="cartao">
+    <h2>Empresa → fornecedores</h2>
 
-    <div *ngIf="carregandoEmpresas()">
-      <p>Carregando empresas...</p>
-    </div>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo">
+      <mat-label>Empresa</mat-label>
+      <input matInput [formControl]="buscaEmpresa" [matAutocomplete]="autoEmpresa" placeholder="Pesquise pelo nome fantasia ou CNPJ">
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+    <mat-autocomplete #autoEmpresa="matAutocomplete" [displayWith]="nomeEmpresa" (optionSelected)="selecionarEmpresa($event)">
+      @for (empresa of opcoesEmpresas(); track empresa.id) {
+        <mat-option [value]="empresa">{{ empresa.nomeFantasia }} · {{ empresa.cnpj | documento }}</mat-option>
+      }
+    </mat-autocomplete>
 
-    <div *ngIf="!carregandoEmpresas() && empresas().length === 0">
-      <p>Nenhuma empresa encontrada.</p>
-    </div>
+    <mat-progress-bar mode="indeterminate" [style.visibility]="carregandoEmpresas() ? 'visible' : 'hidden'" />
 
-    <div *ngIf="!carregandoEmpresas() && empresas().length > 0">
-      <select [ngModel]="empresaSelecionadaId()"
-              (ngModelChange)="selecionarEmpresaPorId($event)">
-        <option [ngValue]="null">-- Selecionar --</option>
-        <option *ngFor="let e of empresas()" [ngValue]="e.id">
-          {{ e.nomeFantasia }}
-        </option>
-      </select>
-    </div>
+    @if (empresaSelecionada(); as empresa) {
+      <h3 class="titulo-lista">Fornecedores de {{ empresa.nomeFantasia }}</h3>
+      @if (fornecedoresDaEmpresa().length === 0) {
+        <app-empty-state icone="link_off" mensagem="Nenhum fornecedor vinculado."
+                         descricao="Vincule fornecedores pela tela de Empresas.">
+          <a mat-stroked-button routerLink="/empresas">Ir para Empresas</a>
+        </app-empty-state>
+      } @else {
+        <mat-list>
+          @for (fornecedor of fornecedoresDaEmpresa(); track fornecedor.id) {
+            <mat-list-item>
+              <mat-icon matListItemIcon>person</mat-icon>
+              <span matListItemTitle>{{ fornecedor.nome }}</span>
+              <span matListItemLine>{{ fornecedor.cpfCnpj | documento }}</span>
+            </mat-list-item>
+          }
+        </mat-list>
+      }
+    } @else {
+      <app-empty-state icone="touch_app" mensagem="Escolha uma empresa."
+                       descricao="Os fornecedores vinculados aparecem aqui." />
+    }
+  </mat-card>
 
-    <div *ngIf="empresaSelecionada() as empresa">
-      <h3>
-        Fornecedores da Empresa:
-        {{ empresa.nomeFantasia }}
-      </h3>
+  <mat-card appearance="outlined" class="cartao">
+    <h2>Fornecedor → empresas</h2>
 
-      <ul *ngIf="empresa.fornecedores.length > 0">
-        <li *ngFor="let f of empresa.fornecedores">
-          {{ f.nome }} - {{ f.cpfCnpj | documento }}
-        </li>
-      </ul>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo">
+      <mat-label>Fornecedor</mat-label>
+      <input matInput [formControl]="buscaFornecedor" [matAutocomplete]="autoFornecedor" placeholder="Pesquise pelo nome ou CPF/CNPJ">
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+    <mat-autocomplete #autoFornecedor="matAutocomplete" [displayWith]="nomeFornecedor" (optionSelected)="selecionarFornecedor($event)">
+      @for (fornecedor of opcoesFornecedores(); track fornecedor.id) {
+        <mat-option [value]="fornecedor">{{ fornecedor.nome }} · {{ fornecedor.cpfCnpj | documento }}</mat-option>
+      }
+    </mat-autocomplete>
 
-      <p *ngIf="empresa.fornecedores.length === 0">
-        Nenhum fornecedor vinculado.
-      </p>
-    </div>
-  </div>
+    <mat-progress-bar mode="indeterminate" [style.visibility]="carregandoFornecedores() ? 'visible' : 'hidden'" />
 
-  <div class="card" style="margin-top: 20px;">
-    <h2>Pesquisar por Fornecedor</h2>
-
-    <div *ngIf="carregandoFornecedores()">
-      <p>Carregando fornecedores...</p>
-    </div>
-
-    <div *ngIf="!carregandoFornecedores() && fornecedores().length === 0">
-      <p>Nenhum fornecedor encontrado.</p>
-    </div>
-
-    <div *ngIf="!carregandoFornecedores() && fornecedores().length > 0">
-      <select [ngModel]="fornecedorSelecionadoId()"
-              (ngModelChange)="selecionarFornecedorPorId($event)">
-        <option [ngValue]="null">-- Selecionar --</option>
-        <option *ngFor="let f of fornecedores()" [ngValue]="f.id">
-          {{ f.nome }}
-        </option>
-      </select>
-    </div>
-
-    <div *ngIf="fornecedorSelecionado() as fornecedor">
-      <h3>
-        Empresas do Fornecedor:
-        {{ fornecedor.nome }}
-      </h3>
-
-      <ul *ngIf="fornecedor.empresas.length > 0">
-        <li *ngFor="let e of fornecedor.empresas">
-          {{ e.nomeFantasia }} - {{ e.cnpj | documento }}
-        </li>
-      </ul>
-
-      <p *ngIf="fornecedor.empresas.length === 0">
-        Nenhuma empresa vinculada.
-      </p>
-    </div>
-  </div>
-
+    @if (fornecedorSelecionado(); as fornecedor) {
+      <h3 class="titulo-lista">Empresas de {{ fornecedor.nome }}</h3>
+      @if (empresasDoFornecedor().length === 0) {
+        <app-empty-state icone="link_off" mensagem="Nenhuma empresa vinculada."
+                         descricao="Vincule o fornecedor a empresas pela tela de Empresas.">
+          <a mat-stroked-button routerLink="/empresas">Ir para Empresas</a>
+        </app-empty-state>
+      } @else {
+        <mat-list>
+          @for (empresa of empresasDoFornecedor(); track empresa.id) {
+            <mat-list-item>
+              <mat-icon matListItemIcon>domain</mat-icon>
+              <span matListItemTitle>{{ empresa.nomeFantasia }}</span>
+              <span matListItemLine>{{ empresa.cnpj | documento }}@if (empresa.uf) { · {{ empresa.uf }} }</span>
+            </mat-list-item>
+          }
+        </mat-list>
+      }
+    } @else {
+      <app-empty-state icone="touch_app" mensagem="Escolha um fornecedor."
+                       descricao="As empresas atendidas por ele aparecem aqui." />
+    }
+  </mat-card>
 </div>

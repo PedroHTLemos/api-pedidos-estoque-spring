@@ -3,7 +3,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: var(--background);
+  background-color: var(--cor-superficie);
   padding: 20px;
 }
 
@@ -19,7 +19,7 @@
 h1 {
   font-size: 36px;
   margin-bottom: 15px;
-  color: var(--secondary);
+  color: var(--cor-texto);
 }
 
 p {
@@ -43,7 +43,7 @@ p {
 }
 
 .btn-primary {
-  background-color: var(--primary);
+  background-color: var(--cor-primaria);
   color: white;
   border: none;
   padding: 12px 22px;
@@ -59,8 +59,8 @@ p {
 
 .btn-outline {
   background-color: transparent;
-  color: var(--secondary);
-  border: 2px solid var(--secondary);
+  color: var(--cor-texto);
+  border: 2px solid var(--cor-texto);
   padding: 12px 22px;
   border-radius: 10px;
   font-weight: 500;
@@ -69,6 +69,6 @@ p {
 }
 
 .btn-outline:hover {
-  background-color: var(--secondary);
+  background-color: var(--cor-texto);
   color: white;
 }

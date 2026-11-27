@@ -1,93 +1,84 @@
-.auth-page {
+.fundo {
   min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at top left, rgba(79, 70, 229, 0.12), transparent 45%),
+    linear-gradient(160deg, #eef2ff 0%, #f8fafc 60%, #e0f2fe 100%);
+}
+
+.cartao {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  box-sizing: border-box;
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-card);
+}
+
+.marca {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  box-sizing: border-box;
-  background: #f1f5f9;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 380px;
-  background: white;
-  border-radius: 12px;
-  padding: 32px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  box-sizing: border-box;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cor-primaria);
+  margin-bottom: 20px;
 }
 
 h1 {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 22px;
   margin: 0;
-  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .subtitulo {
-  text-align: center;
-  color: #64748b;
-  margin: 0 0 16px;
-}
-
-label {
+  margin: 4px 0 20px;
+  color: var(--cor-texto-secundario);
   font-size: 14px;
-  font-weight: 600;
-  margin-top: 8px;
 }
 
-input {
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.enviar {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.alerta {
+  margin-bottom: 16px;
   padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 15px;
-}
-
-input:focus {
-  outline: 2px solid #3b82f6;
-  outline-offset: 0;
-}
-
-.campo-erro {
-  color: #dc2626;
-  font-size: 12px;
-}
-
-.erro-geral {
-  color: #dc2626;
+  border-radius: var(--raio-pequeno);
+  background: #fee2e2;
+  color: #991b1b;
   font-size: 14px;
-  margin: 8px 0 0;
-}
-
-button {
-  margin-top: 16px;
-  padding: 11px;
-  border: none;
-  border-radius: 8px;
-  background: #1e293b;
-  color: white;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .rodape {
+  margin: 20px 0 0;
   text-align: center;
   font-size: 14px;
-  color: #64748b;
-  margin: 16px 0 0;
+  color: var(--cor-texto-secundario);
 }
 
 .rodape a {
-  color: #2563eb;
+  color: var(--cor-primaria);
   font-weight: 600;
+  text-decoration: none;
 }

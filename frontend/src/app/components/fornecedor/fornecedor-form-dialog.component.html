@@ -1,0 +1,60 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <h2 mat-dialog-title>{{ editando ? 'Editar fornecedor' : 'Novo fornecedor' }}</h2>
+
+  <mat-dialog-content>
+    @if (salvando()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    <div class="grade">
+      <mat-form-field appearance="outline" class="largo">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="nome" maxlength="255">
+        <mat-error>{{ mensagemDe(form.controls.nome) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>CPF ou CNPJ</mat-label>
+        <input matInput formControlName="cpfCnpj" mascara="cpf-cnpj" inputmode="numeric">
+        @if (editando) {
+          <mat-hint>O CPF/CNPJ não pode ser alterado após o cadastro.</mat-hint>
+        }
+        <mat-error>{{ mensagemDe(form.controls.cpfCnpj) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>RG</mat-label>
+        <input matInput formControlName="rg" maxlength="255">
+        <mat-hint>Obrigatório para CPF.</mat-hint>
+        <mat-error>{{ mensagemDe(form.controls.rg) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Data de nascimento</mat-label>
+        <input matInput type="date" formControlName="dataNascimento">
+        <mat-hint>Obrigatória para CPF.</mat-hint>
+        <mat-error>{{ mensagemDe(form.controls.dataNascimento) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>E-mail</mat-label>
+        <input matInput type="email" formControlName="email" maxlength="255">
+        <mat-error>{{ mensagemDe(form.controls.email) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>CEP</mat-label>
+        <input matInput formControlName="cep" mascara="cep" inputmode="numeric" (blur)="validarCep()">
+        <mat-hint>{{ cepInfo() }}</mat-hint>
+        <mat-error>{{ mensagemDe(form.controls.cep) }}</mat-error>
+      </mat-form-field>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false">Cancelar</button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">
+      {{ editando ? 'Salvar alterações' : 'Cadastrar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

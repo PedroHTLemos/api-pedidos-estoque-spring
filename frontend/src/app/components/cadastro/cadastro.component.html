@@ -1,34 +1,45 @@
-<main class="auth-page">
-  <form class="auth-card" (ngSubmit)="cadastrar()" #form="ngForm">
+<main class="fundo">
+  <mat-card appearance="outlined" class="cartao">
+    <div class="marca">
+      <span class="material-symbols-outlined">inventory</span>
+      <span>Nexus Gestão</span>
+    </div>
     <h1>Criar conta</h1>
-    <p class="subtitulo">Cadastre-se para acessar o sistema</p>
-
-    <label for="nome">Nome</label>
-    <input id="nome" name="nome" type="text" required [(ngModel)]="nome" #nomeCtrl="ngModel" />
-    @if (nomeCtrl.touched && nomeCtrl.invalid) {
-      <small class="campo-erro">Informe o nome.</small>
-    }
-
-    <label for="email">E-mail</label>
-    <input id="email" name="email" type="email" required email [(ngModel)]="email" #emailCtrl="ngModel" />
-    @if (emailCtrl.touched && emailCtrl.invalid) {
-      <small class="campo-erro">Informe um e-mail válido.</small>
-    }
-
-    <label for="senha">Senha</label>
-    <input id="senha" name="senha" type="password" required [(ngModel)]="senha" #senhaCtrl="ngModel" />
-    @if (senhaCtrl.touched && senhaCtrl.invalid) {
-      <small class="campo-erro">Informe a senha.</small>
-    }
+    <p class="subtitulo">Cadastre-se para acessar o sistema.</p>
 
     @if (erro()) {
-      <p class="erro-geral">{{ erro() }}</p>
+      <div class="alerta" role="alert">{{ erro() }}</div>
     }
 
-    <button type="submit" [disabled]="form.invalid || carregando()">
-      {{ carregando() ? 'Cadastrando...' : 'Cadastrar' }}
-    </button>
+    <form [formGroup]="form" (ngSubmit)="cadastrar()" novalidate>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="nome" autocomplete="name">
+        <mat-error>{{ mensagemDe(form.controls.nome) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>E-mail</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="username">
+        <mat-error>{{ mensagemDe(form.controls.email) }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Senha</mat-label>
+        <input matInput type="password" formControlName="senha" autocomplete="new-password">
+        <mat-error>{{ mensagemDe(form.controls.senha) }}</mat-error>
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" class="enviar" [disabled]="carregando()">
+        @if (carregando()) {
+          <mat-spinner diameter="20" />
+          <span>Cadastrando...</span>
+        } @else {
+          <span>Cadastrar</span>
+        }
+      </button>
+    </form>
 
     <p class="rodape">Já tem conta? <a routerLink="/login">Entrar</a></p>
-  </form>
+  </mat-card>
 </main>
