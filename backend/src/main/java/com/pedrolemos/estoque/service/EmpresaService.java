@@ -17,6 +17,7 @@ import com.pedrolemos.estoque.model.Fornecedor;
 import com.pedrolemos.estoque.repository.EmpresaRepository;
 import com.pedrolemos.estoque.repository.EmpresaSpecifications;
 import com.pedrolemos.estoque.repository.FornecedorRepository;
+import com.pedrolemos.estoque.repository.PedidoRepository;
 import com.pedrolemos.estoque.validation.Documentos;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -36,17 +37,20 @@ public class EmpresaService {
 
     private final EmpresaRepository empresaRepository;
     private final FornecedorRepository fornecedorRepository;
+    private final PedidoRepository pedidoRepository;
     private final ConsultaCep consultaCep;
     private final RegraFornecedorMenorNoParana regraParana;
     private final TransactionTemplate transacao;
 
     public EmpresaService(EmpresaRepository empresaRepository,
                           FornecedorRepository fornecedorRepository,
+                          PedidoRepository pedidoRepository,
                           ConsultaCep consultaCep,
                           RegraFornecedorMenorNoParana regraParana,
                           PlatformTransactionManager transactionManager) {
         this.empresaRepository = empresaRepository;
         this.fornecedorRepository = fornecedorRepository;
+        this.pedidoRepository = pedidoRepository;
         this.consultaCep = consultaCep;
         this.regraParana = regraParana;
         this.transacao = new TransactionTemplate(transactionManager);
@@ -106,7 +110,11 @@ public class EmpresaService {
 
     @Transactional
     public void deletar(Long id) {
-        empresaRepository.delete(buscarEntidade(id));
+        Empresa empresa = buscarEntidade(id);
+        if (pedidoRepository.existsByEmpresaId(id)) {
+            throw new ConflitoException("Empresa possui pedidos e não pode ser excluída.");
+        }
+        empresaRepository.delete(empresa);
     }
 
     private Empresa buscarEntidade(Long id) {

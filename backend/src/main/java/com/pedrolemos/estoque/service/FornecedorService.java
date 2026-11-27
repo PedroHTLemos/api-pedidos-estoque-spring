@@ -13,6 +13,7 @@ import com.pedrolemos.estoque.mapper.FornecedorMapper;
 import com.pedrolemos.estoque.model.Fornecedor;
 import com.pedrolemos.estoque.repository.EmpresaRepository;
 import com.pedrolemos.estoque.repository.FornecedorRepository;
+import com.pedrolemos.estoque.repository.ProdutoRepository;
 import com.pedrolemos.estoque.repository.FornecedorSpecifications;
 import com.pedrolemos.estoque.validation.Documentos;
 import org.springframework.data.domain.Pageable;
@@ -26,17 +27,20 @@ public class FornecedorService {
 
     private final FornecedorRepository fornecedorRepository;
     private final EmpresaRepository empresaRepository;
+    private final ProdutoRepository produtoRepository;
     private final ConsultaCep consultaCep;
     private final RegraFornecedorMenorNoParana regraParana;
     private final TransactionTemplate transacao;
 
     public FornecedorService(FornecedorRepository fornecedorRepository,
                              EmpresaRepository empresaRepository,
+                             ProdutoRepository produtoRepository,
                              ConsultaCep consultaCep,
                              RegraFornecedorMenorNoParana regraParana,
                              PlatformTransactionManager transactionManager) {
         this.fornecedorRepository = fornecedorRepository;
         this.empresaRepository = empresaRepository;
+        this.produtoRepository = produtoRepository;
         this.consultaCep = consultaCep;
         this.regraParana = regraParana;
         this.transacao = new TransactionTemplate(transactionManager);
@@ -83,6 +87,9 @@ public class FornecedorService {
     @Transactional
     public void deletar(Long id) {
         Fornecedor fornecedor = buscarEntidade(id);
+        if (produtoRepository.existsByFornecedorId(id)) {
+            throw new ConflitoException("Fornecedor possui produtos cadastrados e não pode ser excluído.");
+        }
         fornecedor.getEmpresas().forEach(e -> e.getFornecedores().remove(fornecedor));
         fornecedorRepository.delete(fornecedor);
     }

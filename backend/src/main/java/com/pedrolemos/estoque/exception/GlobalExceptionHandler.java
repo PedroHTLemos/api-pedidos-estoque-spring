@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.UNPROCESSABLE_ENTITY, "Regra de negócio violada", ex.getMessage());
     }
 
+    @ExceptionHandler(RequisicaoInvalidaException.class)
+    public ResponseEntity<ProblemDetail> handleRequisicaoInvalida(RequisicaoInvalidaException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida", ex.getMessage());
+    }
+
     @ExceptionHandler(ConflitoException.class)
     public ResponseEntity<ProblemDetail> handleConflito(ConflitoException ex) {
         return resposta(HttpStatus.CONFLICT, "Conflito com dados existentes", ex.getMessage());
