@@ -1,0 +1,77 @@
+.page-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.form-grid {
+  align-items: center;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+select {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #E5E7EB;
+  font-size: 14px;
+  background: #fff;
+}
+
+.filtros {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.acoes {
+  white-space: nowrap;
+}
+
+.acoes button {
+  margin: 0 4px 4px 0;
+  padding: 6px 10px;
+}
+
+.linha-painel td {
+  background: #F9FAFB;
+}
+
+.entrada {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.entrada input[type="number"] {
+  width: 140px;
+}
+
+.entrada input[type="text"] {
+  flex: 1;
+  min-width: 200px;
+}
+
+.estoque-zerado {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.paginacao {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 15px;
+}
+
+.paginacao button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

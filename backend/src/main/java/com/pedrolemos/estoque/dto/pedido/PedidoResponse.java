@@ -7,7 +7,7 @@ import java.util.List;
 
 public record PedidoResponse(
         Long id,
-        Long empresaId,
+        EmpresaResumoPedido empresa,
         StatusPedido status,
         BigDecimal total,
         String criadoPor,

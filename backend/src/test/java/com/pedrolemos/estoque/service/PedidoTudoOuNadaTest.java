@@ -110,6 +110,8 @@ class PedidoTudoOuNadaTest {
                 new ItemPedidoRequest(produtoBId, 1))), "teste@exemplo.com");
 
         assertThat(pedido.status()).isEqualTo(StatusPedido.CONFIRMADO);
+        assertThat(pedido.empresa().id()).isEqualTo(empresaId);
+        assertThat(pedido.empresa().nomeFantasia()).isEqualTo("Empresa Atomica");
         assertThat(pedido.total()).isEqualByComparingTo(new BigDecimal("30.00"));
         assertThat(produtoService.buscarPorId(produtoAId).estoque()).isEqualTo(3);
         assertThat(produtoService.buscarPorId(produtoBId).estoque()).isZero();

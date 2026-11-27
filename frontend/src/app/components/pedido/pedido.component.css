@@ -1,0 +1,102 @@
+.page-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+select {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #E5E7EB;
+  font-size: 14px;
+  background: #fff;
+  min-width: 200px;
+}
+
+.filtros {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+td input[type="number"] {
+  width: 100px;
+}
+
+.excede-estoque {
+  border-color: var(--accent);
+  background: #FEF3C7;
+}
+
+.estoque-zerado {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.acoes-pedido {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+
+.total {
+  margin: 0;
+  font-size: 16px;
+}
+
+.estimativa {
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.acoes {
+  white-space: nowrap;
+}
+
+.acoes button {
+  margin: 0 4px 4px 0;
+  padding: 6px 10px;
+}
+
+.acoes button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.linha-painel td {
+  background: #F9FAFB;
+}
+
+.status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-confirmado {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.status-cancelado {
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.paginacao {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 15px;
+}
+
+.paginacao button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

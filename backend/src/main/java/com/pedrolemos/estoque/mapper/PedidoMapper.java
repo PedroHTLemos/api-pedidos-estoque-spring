@@ -1,5 +1,6 @@
 package com.pedrolemos.estoque.mapper;
 
+import com.pedrolemos.estoque.dto.pedido.EmpresaResumoPedido;
 import com.pedrolemos.estoque.dto.pedido.ItemPedidoResponse;
 import com.pedrolemos.estoque.dto.pedido.PedidoResponse;
 import com.pedrolemos.estoque.model.ItemPedido;
@@ -13,7 +14,7 @@ public final class PedidoMapper {
     public static PedidoResponse toResponse(Pedido pedido) {
         return new PedidoResponse(
                 pedido.getId(),
-                pedido.getEmpresa().getId(),
+                new EmpresaResumoPedido(pedido.getEmpresa().getId(), pedido.getEmpresa().getNomeFantasia()),
                 pedido.getStatus(),
                 pedido.getTotal(),
                 pedido.getCriadoPor(),
