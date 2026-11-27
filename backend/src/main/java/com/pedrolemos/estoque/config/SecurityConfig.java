@@ -35,7 +35,7 @@ public class SecurityConfig {
             // Preflight (OPTIONS) é tratado antes da autorização, então não recebe 401.
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/empresas/**", "/fornecedores/**").authenticated()
                 .anyRequest().permitAll())
             // Sem token válido, responde 401 (e não o 403 padrão).

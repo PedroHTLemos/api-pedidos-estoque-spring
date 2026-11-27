@@ -15,6 +15,8 @@ interface FornecedorForm {
   cep: string;
 }
 
+const TAMANHO_PAGINA = 20;
+
 function formularioVazio(): FornecedorForm {
   return { nome: '', cpfCnpj: '', rg: '', dataNascimento: '', email: '', cep: '' };
 }
@@ -33,10 +35,13 @@ function vazioParaNulo(valor: string): string | null {
 export class FornecedorComponent implements OnInit {
 
   fornecedores: Fornecedor[] = [];
-  fornecedoresFiltrados: Fornecedor[] = [];
 
   filtroNome = '';
   filtroCpfCnpj = '';
+  pagina = 0;
+  totalPaginas = 0;
+  totalElementos = 0;
+  carregando = false;
 
   fornecedorForm: FornecedorForm = formularioVazio();
   fornecedorEditandoId: number | null = null;
@@ -52,29 +57,53 @@ export class FornecedorComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.listarFornecedores();
+    this.carregarFornecedores();
   }
 
-  listarFornecedores(): void {
-    this.fornecedorService.listar().subscribe(res => {
-      this.fornecedores = res || [];
-      this.fornecedoresFiltrados = [...this.fornecedores];
+  carregarFornecedores(): void {
+    this.carregando = true;
+    this.fornecedorService.listar(
+      { nome: this.filtroNome, cpfCnpj: this.filtroCpfCnpj },
+      { page: this.pagina, size: TAMANHO_PAGINA, sort: 'nome,asc' }
+    ).subscribe({
+      next: res => {
+        this.fornecedores = res.conteudo;
+        this.pagina = res.pagina;
+        this.totalPaginas = res.totalPaginas;
+        this.totalElementos = res.totalElementos;
+        this.carregando = false;
+      },
+      error: (err: unknown) => {
+        this.carregando = false;
+        this.erro = mensagemDeErro(err, 'Não foi possível carregar os fornecedores.');
+      }
     });
   }
 
   aplicarFiltro(): void {
-    this.fornecedoresFiltrados = this.fornecedores.filter(f =>
-      (!this.filtroNome ||
-        f.nome.toLowerCase().includes(this.filtroNome.toLowerCase())) &&
-      (!this.filtroCpfCnpj ||
-        f.cpfCnpj.includes(this.filtroCpfCnpj.replace(/\D/g, '')))
-    );
+    this.pagina = 0;
+    this.carregarFornecedores();
   }
 
   limparFiltro(): void {
     this.filtroNome = '';
     this.filtroCpfCnpj = '';
-    this.fornecedoresFiltrados = [...this.fornecedores];
+    this.pagina = 0;
+    this.carregarFornecedores();
+  }
+
+  paginaAnterior(): void {
+    if (this.pagina > 0) {
+      this.pagina--;
+      this.carregarFornecedores();
+    }
+  }
+
+  proximaPagina(): void {
+    if (this.pagina < this.totalPaginas - 1) {
+      this.pagina++;
+      this.carregarFornecedores();
+    }
   }
 
   salvarFornecedor(): void {
@@ -88,7 +117,7 @@ export class FornecedorComponent implements OnInit {
     operacao.subscribe({
       next: () => {
         this.resetForm();
-        this.listarFornecedores();
+        this.carregarFornecedores();
       },
       error: (err: unknown) => {
         this.erro = mensagemDeErro(err, 'Não foi possível salvar o fornecedor.');
@@ -114,7 +143,12 @@ export class FornecedorComponent implements OnInit {
 
     this.erro = '';
     this.fornecedorService.deletar(id).subscribe({
-      next: () => this.listarFornecedores(),
+      next: () => {
+        if (this.fornecedores.length === 1 && this.pagina > 0) {
+          this.pagina--;
+        }
+        this.carregarFornecedores();
+      },
       error: (err: unknown) => {
         this.erro = mensagemDeErro(err, 'Não foi possível excluir o fornecedor.');
       }

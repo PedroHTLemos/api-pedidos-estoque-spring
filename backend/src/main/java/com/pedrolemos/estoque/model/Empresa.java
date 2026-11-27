@@ -20,7 +20,7 @@ public class Empresa {
     @Column(nullable = false)
     private String cep;
 
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "empresa_fornecedor",
         joinColumns = @JoinColumn(name = "empresa_id"),

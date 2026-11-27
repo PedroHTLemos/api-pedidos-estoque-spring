@@ -1,5 +1,6 @@
 package com.pedrolemos.estoque.service;
 
+import com.pedrolemos.estoque.dto.PageResponse;
 import com.pedrolemos.estoque.dto.empresa.EmpresaRequest;
 import com.pedrolemos.estoque.dto.empresa.EmpresaResponse;
 import com.pedrolemos.estoque.dto.empresa.EmpresaUpdateRequest;
@@ -11,15 +12,18 @@ import com.pedrolemos.estoque.mapper.FornecedorMapper;
 import com.pedrolemos.estoque.model.Empresa;
 import com.pedrolemos.estoque.model.Fornecedor;
 import com.pedrolemos.estoque.repository.EmpresaRepository;
+import com.pedrolemos.estoque.repository.EmpresaSpecifications;
 import com.pedrolemos.estoque.repository.FornecedorRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EmpresaService {
@@ -34,10 +38,10 @@ public class EmpresaService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmpresaResponse> listar() {
-        return empresaRepository.findAll().stream()
-                .map(EmpresaMapper::toResponse)
-                .toList();
+    public PageResponse<EmpresaResponse> listar(String nome, String cnpj, Pageable pageable) {
+        return PageResponse.de(
+                empresaRepository.findAll(EmpresaSpecifications.filtrar(nome, cnpj), pageable),
+                EmpresaMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -48,7 +52,7 @@ public class EmpresaService {
     @Transactional(readOnly = true)
     public List<FornecedorResponse> listarFornecedores(Long id) {
         return buscarEntidade(id).getFornecedores().stream()
-                .sorted((a, b) -> a.getId().compareTo(b.getId()))
+                .sorted(Comparator.comparing(Fornecedor::getId))
                 .map(FornecedorMapper::toResponse)
                 .toList();
     }

@@ -1,13 +1,10 @@
 package com.pedrolemos.estoque.repository;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import com.pedrolemos.estoque.model.Fornecedor;
-import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-public interface FornecedorRepository extends JpaRepository<Fornecedor, Long> {
+public interface FornecedorRepository extends JpaRepository<Fornecedor, Long>, JpaSpecificationExecutor<Fornecedor> {
 
-    List<Fornecedor> findByNomeContainingIgnoreCase(String nome);
-    List<Fornecedor> findByCpfCnpj(String cpfCnpj);
-    List<Fornecedor> findByNomeContainingIgnoreCaseAndCpfCnpj(String nome, String cpfCnpj);
     boolean existsByCpfCnpj(String cpfCnpj);
 }

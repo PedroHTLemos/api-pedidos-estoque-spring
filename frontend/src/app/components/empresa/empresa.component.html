@@ -41,6 +41,14 @@
 
   <div class="card">
     <h2>Lista de Empresas</h2>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+      <input type="text" placeholder="Filtrar por Nome" [(ngModel)]="filtroNome" name="filtroNome">
+      <input type="text" placeholder="Filtrar por CNPJ" [(ngModel)]="filtroCnpj" name="filtroCnpj">
+      <button type="button" (click)="aplicarFiltro()" class="btn-primary">Filtrar</button>
+      <button type="button" (click)="limparFiltro()" class="btn-secondary">Limpar</button>
+    </div>
+
     <table>
       <thead>
         <tr>
@@ -62,8 +70,17 @@
             <button class="btn-delete" (click)="excluirEmpresa(e.id)">Excluir</button>
           </td>
         </tr>
+        <tr *ngIf="!carregando && empresas.length === 0">
+          <td colspan="5">Nenhuma empresa encontrada.</td>
+        </tr>
       </tbody>
     </table>
+
+    <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
+      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina === 0">Anterior</button>
+      <span>Página {{ pagina + 1 }} de {{ totalPaginas || 1 }} · {{ totalElementos }} registro(s)</span>
+      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina >= totalPaginas - 1">Próxima</button>
+    </div>
   </div>
 
 </div>

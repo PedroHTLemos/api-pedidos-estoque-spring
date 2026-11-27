@@ -27,7 +27,7 @@ public class Fornecedor {
     @Column(nullable = false)
     private String cep;
 
-    @ManyToMany(mappedBy = "fornecedores", fetch = FetchType.EAGER)
+    @ManyToMany(mappedBy = "fornecedores", fetch = FetchType.LAZY)
     private Set<Empresa> empresas = new HashSet<>();
 
     public Fornecedor() {}

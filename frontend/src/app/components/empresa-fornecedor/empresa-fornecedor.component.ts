@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 import { EmpresaService } from '../../services/empresa.service';
 import { FornecedorService } from '../../services/fornecedor.service';
+import { Empresa } from '../../models/empresa.model';
+import { Fornecedor } from '../../models/fornecedor.model';
 
 @Component({
   selector: 'app-empresa-fornecedor',
@@ -14,14 +16,14 @@ import { FornecedorService } from '../../services/fornecedor.service';
 })
 export class EmpresaFornecedorComponent implements OnInit {
 
-  empresas: any[] = [];
-  fornecedores: any[] = [];
+  empresas: Empresa[] = [];
+  fornecedores: Fornecedor[] = [];
 
   empresaSelecionadaId: number | null = null;
   fornecedorSelecionadoId: number | null = null;
 
-  empresaSelecionada: any = null;
-  fornecedorSelecionado: any = null;
+  empresaSelecionada: Empresa | null = null;
+  fornecedorSelecionado: Fornecedor | null = null;
 
   carregandoEmpresas = false;
   carregandoFornecedores = false;
@@ -40,7 +42,7 @@ export class EmpresaFornecedorComponent implements OnInit {
   listarEmpresas(): void {
     this.carregandoEmpresas = true;
 
-    this.empresaService.listar()
+    this.empresaService.listarTodas()
       .pipe(
         finalize(() => {
           this.carregandoEmpresas = false;
@@ -48,12 +50,8 @@ export class EmpresaFornecedorComponent implements OnInit {
         })
       )
       .subscribe({
-        next: (empresas) => {
-          this.empresas = empresas || [];
-          console.log("Empresas carregadas:", this.empresas);
-        },
-        error: (err) => {
-          console.error("Erro ao carregar empresas:", err);
+        next: empresas => {
+          this.empresas = empresas;
         }
       });
   }
@@ -61,7 +59,7 @@ export class EmpresaFornecedorComponent implements OnInit {
   listarFornecedores(): void {
     this.carregandoFornecedores = true;
 
-    this.fornecedorService.listar()
+    this.fornecedorService.listarTodos()
       .pipe(
         finalize(() => {
           this.carregandoFornecedores = false;
@@ -69,37 +67,19 @@ export class EmpresaFornecedorComponent implements OnInit {
         })
       )
       .subscribe({
-        next: (fornecedores) => {
-          this.fornecedores = fornecedores || [];
-          console.log("Fornecedores carregados:", this.fornecedores);
-        },
-        error: (err) => {
-          console.error("Erro ao carregar fornecedores:", err);
+        next: fornecedores => {
+          this.fornecedores = fornecedores;
         }
       });
   }
 
   selecionarEmpresaPorId(id: number | null): void {
     this.empresaSelecionadaId = id;
-
-    if (!id) {
-      this.empresaSelecionada = null;
-      return;
-    }
-
-    this.empresaSelecionada =
-      this.empresas.find(e => e.id === id) || null;
+    this.empresaSelecionada = id ? this.empresas.find(e => e.id === id) ?? null : null;
   }
 
   selecionarFornecedorPorId(id: number | null): void {
     this.fornecedorSelecionadoId = id;
-
-    if (!id) {
-      this.fornecedorSelecionado = null;
-      return;
-    }
-
-    this.fornecedorSelecionado =
-      this.fornecedores.find(f => f.id === id) || null;
+    this.fornecedorSelecionado = id ? this.fornecedores.find(f => f.id === id) ?? null : null;
   }
 }

@@ -1,5 +1,6 @@
 package com.pedrolemos.estoque.service;
 
+import com.pedrolemos.estoque.dto.PageResponse;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorRequest;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorResponse;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorUpdateRequest;
@@ -9,10 +10,11 @@ import com.pedrolemos.estoque.exception.RegraNegocioException;
 import com.pedrolemos.estoque.mapper.FornecedorMapper;
 import com.pedrolemos.estoque.model.Fornecedor;
 import com.pedrolemos.estoque.repository.FornecedorRepository;
+import com.pedrolemos.estoque.repository.FornecedorSpecifications;
 import com.pedrolemos.estoque.validation.Documentos;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
 
 @Service
 public class FornecedorService {
@@ -24,24 +26,10 @@ public class FornecedorService {
     }
 
     @Transactional(readOnly = true)
-    public List<FornecedorResponse> listar() {
-        return paraResponses(fornecedorRepository.findAll());
-    }
-
-    @Transactional(readOnly = true)
-    public List<FornecedorResponse> buscarPorNome(String nome) {
-        return paraResponses(fornecedorRepository.findByNomeContainingIgnoreCase(nome));
-    }
-
-    @Transactional(readOnly = true)
-    public List<FornecedorResponse> buscarPorCpfCnpj(String cpfCnpj) {
-        return paraResponses(fornecedorRepository.findByCpfCnpj(Documentos.somenteDigitos(cpfCnpj)));
-    }
-
-    @Transactional(readOnly = true)
-    public List<FornecedorResponse> buscarPorNomeECpfCnpj(String nome, String cpfCnpj) {
-        return paraResponses(fornecedorRepository.findByNomeContainingIgnoreCaseAndCpfCnpj(
-                nome, Documentos.somenteDigitos(cpfCnpj)));
+    public PageResponse<FornecedorResponse> listar(String nome, String cpfCnpj, Pageable pageable) {
+        return PageResponse.de(
+                fornecedorRepository.findAll(FornecedorSpecifications.filtrar(nome, cpfCnpj), pageable),
+                FornecedorMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -85,9 +73,5 @@ public class FornecedorService {
             throw new RegraNegocioException(
                     "Fornecedor pessoa física (CPF) exige RG e data de nascimento.");
         }
-    }
-
-    private List<FornecedorResponse> paraResponses(List<Fornecedor> fornecedores) {
-        return fornecedores.stream().map(FornecedorMapper::toResponse).toList();
     }
 }

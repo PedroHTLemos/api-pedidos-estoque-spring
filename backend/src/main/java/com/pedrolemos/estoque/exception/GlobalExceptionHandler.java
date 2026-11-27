@@ -5,6 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -70,6 +71,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ServletRequestBindingException.class)
     public ResponseEntity<ProblemDetail> handleParametroAusente(ServletRequestBindingException ex) {
         return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida", "Parâmetro obrigatório ausente ou inválido.");
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ProblemDetail> handleOrdenacaoInvalida(PropertyReferenceException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Campo de ordenação inválido: '" + ex.getPropertyName() + "'.");
     }
 
     @ExceptionHandler(BadCredentialsException.class)

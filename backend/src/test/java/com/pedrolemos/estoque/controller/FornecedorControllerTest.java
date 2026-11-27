@@ -1,12 +1,13 @@
 package com.pedrolemos.estoque.controller;
 
+import static com.pedrolemos.estoque.support.AuthTestSupport.obterToken;
 import static com.pedrolemos.estoque.support.DocumentosTestData.cnpj;
 import static com.pedrolemos.estoque.support.DocumentosTestData.cpf;
 import static com.pedrolemos.estoque.support.DocumentosTestData.mascararCpf;
 import static com.pedrolemos.estoque.support.DocumentosTestData.trocarUltimoDigito;
-import static com.pedrolemos.estoque.support.AuthTestSupport.obterToken;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -19,12 +20,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.pedrolemos.estoque.TestcontainersConfiguration;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class FornecedorControllerTest {
 
     private static final String BASE = "/fornecedores";
@@ -146,16 +150,108 @@ class FornecedorControllerTest {
     }
 
     @Test
-    void buscarPorCpfComMascaraDeveEncontrarOFornecedor() throws Exception {
+    void filtroPorCpfComMascaraDeveEncontrarOFornecedor() throws Exception {
         String token = obterToken(mvc);
         String cpf = cpf();
         criarPessoaFisica(token, cpf);
 
-        mvc.perform(get(BASE + "/buscar/cpfcnpj")
-                        .param("cpfCnpj", mascararCpf(cpf))
+        mvc.perform(get(BASE).param("cpfCnpj", mascararCpf(cpf))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].cpfCnpj").value(cpf));
+                .andExpect(jsonPath("$.totalElementos").value(1))
+                .andExpect(jsonPath("$.conteudo[0].cpfCnpj").value(cpf));
+    }
+
+    @Test
+    void filtroPorPrefixoDeCpfDeveEncontrarOFornecedor() throws Exception {
+        String token = obterToken(mvc);
+        String cpf = cpf();
+        criarPessoaFisica(token, cpf);
+
+        mvc.perform(get(BASE).param("cpfCnpj", mascararCpf(cpf).substring(0, 7))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo[*].cpfCnpj", hasItems(cpf)));
+    }
+
+    @Test
+    void filtroPorNomeParcialSemDiferenciarCaixaDeveEncontrarOFornecedor() throws Exception {
+        String token = obterToken(mvc);
+        String marca = "Filtro" + UUID.randomUUID().toString().substring(0, 8);
+        criarPessoaFisica(token, cpf(), marca.toUpperCase());
+
+        mvc.perform(get(BASE).param("nome", marca.toLowerCase().substring(0, 10))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(1))
+                .andExpect(jsonPath("$.conteudo[0].nome").value(marca.toUpperCase()));
+    }
+
+    @Test
+    void combinacaoDeNomeECpfDeveAplicarOsDoisFiltros() throws Exception {
+        String token = obterToken(mvc);
+        String marca = "Combo" + UUID.randomUUID().toString().substring(0, 8);
+        String cpfAlvo = cpf();
+        criarPessoaFisica(token, cpfAlvo, marca + " Alvo");
+        criarPessoaFisica(token, cpf(), marca + " Outro");
+
+        mvc.perform(get(BASE).param("nome", marca).param("cpfCnpj", mascararCpf(cpfAlvo))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(1))
+                .andExpect(jsonPath("$.conteudo[0].cpfCnpj").value(cpfAlvo));
+    }
+
+    @Test
+    void paginacaoDeveRespeitarPageESize() throws Exception {
+        String token = obterToken(mvc);
+        String marca = "Paginado" + UUID.randomUUID().toString().substring(0, 8);
+        for (int i = 0; i < 3; i++) {
+            criarPessoaFisica(token, cpf(), marca + " " + i);
+        }
+
+        mvc.perform(get(BASE).param("nome", marca).param("size", "2").param("page", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo", hasSize(2)))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.tamanho").value(2))
+                .andExpect(jsonPath("$.totalElementos").value(3))
+                .andExpect(jsonPath("$.totalPaginas").value(2));
+
+        mvc.perform(get(BASE).param("nome", marca).param("size", "2").param("page", "1")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo", hasSize(1)));
+    }
+
+    @Test
+    void sizeAcimaDoMaximoDeveSerLimitadoA100() throws Exception {
+        String token = obterToken(mvc);
+
+        mvc.perform(get(BASE).param("size", "500")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tamanho").value(100));
+    }
+
+    @Test
+    void ordenacaoPorCampoInexistenteDeveRetornar400() throws Exception {
+        String token = obterToken(mvc);
+
+        mvc.perform(get(BASE).param("sort", "campoInexistente")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void endpointsDeBuscaAntigosNaoExistemMais() throws Exception {
+        String token = obterToken(mvc);
+
+        mvc.perform(get(BASE + "/buscar/cpfcnpj").param("cpfCnpj", "12345678909")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -230,20 +326,28 @@ class FornecedorControllerTest {
     }
 
     private long criarPessoaFisica(String token, String cpf) throws Exception {
+        return criarPessoaFisica(token, cpf, "Fornecedor Teste");
+    }
+
+    private long criarPessoaFisica(String token, String cpf, String nome) throws Exception {
         String resposta = mvc.perform(post(BASE)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(fornecedorJson(cpf, "MG-123", "1990-05-10", "12345678")))
+                        .content(fornecedorJson(nome, cpf, "MG-123", "1990-05-10", "12345678")))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return ((Number) JsonPath.read(resposta, "$.id")).longValue();
     }
 
     private static String fornecedorJson(String cpfCnpj, String rg, String dataNascimento, String cep) {
+        return fornecedorJson("Fornecedor Teste", cpfCnpj, rg, dataNascimento, cep);
+    }
+
+    private static String fornecedorJson(String nome, String cpfCnpj, String rg, String dataNascimento, String cep) {
         return """
-                {"nome": "Fornecedor Teste", "cpfCnpj": "%s", "rg": %s, "dataNascimento": %s,
+                {"nome": "%s", "cpfCnpj": "%s", "rg": %s, "dataNascimento": %s,
                  "email": "contato@exemplo.com", "cep": "%s"}
-                """.formatted(cpfCnpj, texto(rg), texto(dataNascimento), cep);
+                """.formatted(nome, cpfCnpj, texto(rg), texto(dataNascimento), cep);
     }
 
     private static String atualizacaoJson(String nome, String rg, String dataNascimento, String cep) {

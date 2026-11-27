@@ -1,7 +1,7 @@
 package com.pedrolemos.estoque;
 
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.mysql.MySQLContainer;
 
@@ -15,9 +15,23 @@ public class TestcontainersConfiguration {
         MYSQL.start();
     }
 
-    @Bean(destroyMethod = "")
-    @ServiceConnection
-    MySQLContainer mysqlContainer() {
-        return MYSQL;
+    @Bean
+    JdbcConnectionDetails jdbcConnectionDetails() {
+        return new JdbcConnectionDetails() {
+            @Override
+            public String getUsername() {
+                return MYSQL.getUsername();
+            }
+
+            @Override
+            public String getPassword() {
+                return MYSQL.getPassword();
+            }
+
+            @Override
+            public String getJdbcUrl() {
+                return MYSQL.getJdbcUrl();
+            }
+        };
     }
 }

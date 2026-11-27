@@ -27,13 +27,13 @@
         {{ empresaSelecionada.nomeFantasia }}
       </h3>
 
-      <ul *ngIf="empresaSelecionada.fornecedores?.length > 0">
+      <ul *ngIf="empresaSelecionada.fornecedores.length > 0">
         <li *ngFor="let f of empresaSelecionada.fornecedores">
           {{ f.nome }} - {{ f.cpfCnpj }}
         </li>
       </ul>
 
-      <p *ngIf="empresaSelecionada.fornecedores?.length === 0">
+      <p *ngIf="empresaSelecionada.fornecedores.length === 0">
         Nenhum fornecedor vinculado.
       </p>
     </div>
@@ -66,13 +66,13 @@
         {{ fornecedorSelecionado.nome }}
       </h3>
 
-      <ul *ngIf="fornecedorSelecionado.empresas?.length > 0">
+      <ul *ngIf="fornecedorSelecionado.empresas.length > 0">
         <li *ngFor="let e of fornecedorSelecionado.empresas">
           {{ e.nomeFantasia }} - {{ e.cnpj }}
         </li>
       </ul>
 
-      <p *ngIf="fornecedorSelecionado.empresas?.length === 0">
+      <p *ngIf="fornecedorSelecionado.empresas.length === 0">
         Nenhuma empresa vinculada.
       </p>
     </div>

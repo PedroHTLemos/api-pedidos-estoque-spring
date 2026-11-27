@@ -14,6 +14,8 @@ interface EmpresaForm {
   fornecedorIds: number[];
 }
 
+const TAMANHO_PAGINA = 20;
+
 function formularioVazio(): EmpresaForm {
   return { cnpj: '', nomeFantasia: '', cep: '', fornecedorIds: [] };
 }
@@ -35,6 +37,13 @@ export class EmpresaComponent implements OnInit {
   empresaEditandoId: number | null = null;
   erro = '';
 
+  filtroNome = '';
+  filtroCnpj = '';
+  pagina = 0;
+  totalPaginas = 0;
+  totalElementos = 0;
+  carregando = false;
+
   constructor(private empresaService: EmpresaService, private fornecedorService: FornecedorService) {}
 
   get editando(): boolean {
@@ -42,16 +51,58 @@ export class EmpresaComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.listarEmpresas();
-    this.listarFornecedores();
+    this.carregarEmpresas();
+    this.carregarFornecedores();
   }
 
-  listarEmpresas(): void {
-    this.empresaService.listar().subscribe(res => this.empresas = res || []);
+  carregarEmpresas(): void {
+    this.carregando = true;
+    this.empresaService.listar(
+      { nome: this.filtroNome, cnpj: this.filtroCnpj },
+      { page: this.pagina, size: TAMANHO_PAGINA, sort: 'nomeFantasia,asc' }
+    ).subscribe({
+      next: res => {
+        this.empresas = res.conteudo;
+        this.pagina = res.pagina;
+        this.totalPaginas = res.totalPaginas;
+        this.totalElementos = res.totalElementos;
+        this.carregando = false;
+      },
+      error: (err: unknown) => {
+        this.carregando = false;
+        this.erro = mensagemDeErro(err, 'Não foi possível carregar as empresas.');
+      }
+    });
   }
 
-  listarFornecedores(): void {
-    this.fornecedorService.listar().subscribe(res => this.fornecedores = res || []);
+  carregarFornecedores(): void {
+    this.fornecedorService.listarTodos().subscribe(res => this.fornecedores = res);
+  }
+
+  aplicarFiltro(): void {
+    this.pagina = 0;
+    this.carregarEmpresas();
+  }
+
+  limparFiltro(): void {
+    this.filtroNome = '';
+    this.filtroCnpj = '';
+    this.pagina = 0;
+    this.carregarEmpresas();
+  }
+
+  paginaAnterior(): void {
+    if (this.pagina > 0) {
+      this.pagina--;
+      this.carregarEmpresas();
+    }
+  }
+
+  proximaPagina(): void {
+    if (this.pagina < this.totalPaginas - 1) {
+      this.pagina++;
+      this.carregarEmpresas();
+    }
   }
 
   isFornecedorSelecionado(id: number): boolean {
@@ -79,7 +130,7 @@ export class EmpresaComponent implements OnInit {
     operacao.subscribe({
       next: () => {
         this.resetForm();
-        this.listarEmpresas();
+        this.carregarEmpresas();
       },
       error: (err: unknown) => {
         this.erro = mensagemDeErro(err, 'Não foi possível salvar a empresa.');
@@ -104,7 +155,12 @@ export class EmpresaComponent implements OnInit {
 
     this.erro = '';
     this.empresaService.excluir(id).subscribe({
-      next: () => this.listarEmpresas(),
+      next: () => {
+        if (this.empresas.length === 1 && this.pagina > 0) {
+          this.pagina--;
+        }
+        this.carregarEmpresas();
+      },
       error: (err: unknown) => {
         this.erro = mensagemDeErro(err, 'Não foi possível excluir a empresa.');
       }

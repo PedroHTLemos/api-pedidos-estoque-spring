@@ -56,22 +56,11 @@
   <div class="card">
     <h2>Lista de Fornecedores</h2>
 
-    <div class="filtro-container">
-      <input type="text"
-             placeholder="Filtrar por Nome"
-             [(ngModel)]="filtroNome">
-
-      <input type="text"
-             placeholder="Filtrar por CPF/CNPJ"
-             [(ngModel)]="filtroCpfCnpj">
-
-      <button (click)="aplicarFiltro()" class="btn-primary">
-        Filtrar
-      </button>
-
-      <button (click)="limparFiltro()" class="btn-secondary">
-        Limpar
-      </button>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;">
+      <input type="text" placeholder="Filtrar por Nome" [(ngModel)]="filtroNome" name="filtroNome">
+      <input type="text" placeholder="Filtrar por CPF/CNPJ" [(ngModel)]="filtroCpfCnpj" name="filtroCpfCnpj">
+      <button type="button" (click)="aplicarFiltro()" class="btn-primary">Filtrar</button>
+      <button type="button" (click)="limparFiltro()" class="btn-secondary">Limpar</button>
     </div>
 
     <table>
@@ -86,27 +75,28 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let f of fornecedoresFiltrados">
+        <tr *ngFor="let f of fornecedores">
           <td>{{ f.nome }}</td>
           <td>{{ f.cpfCnpj }}</td>
           <td>{{ f.email }}</td>
           <td>{{ f.cep }}</td>
           <td>{{ f.empresas.length }}</td>
           <td>
-            <button class="btn-edit"
-                    (click)="editarFornecedor(f)">
-              Editar
-            </button>
-
-            <button class="btn-delete"
-                    (click)="excluirFornecedor(f.id)">
-              Excluir
-            </button>
+            <button class="btn-edit" (click)="editarFornecedor(f)">Editar</button>
+            <button class="btn-delete" (click)="excluirFornecedor(f.id)">Excluir</button>
           </td>
+        </tr>
+        <tr *ngIf="!carregando && fornecedores.length === 0">
+          <td colspan="6">Nenhum fornecedor encontrado.</td>
         </tr>
       </tbody>
     </table>
 
+    <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
+      <button type="button" class="btn-secondary" (click)="paginaAnterior()" [disabled]="pagina === 0">Anterior</button>
+      <span>Página {{ pagina + 1 }} de {{ totalPaginas || 1 }} · {{ totalElementos }} registro(s)</span>
+      <button type="button" class="btn-secondary" (click)="proximaPagina()" [disabled]="pagina >= totalPaginas - 1">Próxima</button>
+    </div>
   </div>
 
 </div>
