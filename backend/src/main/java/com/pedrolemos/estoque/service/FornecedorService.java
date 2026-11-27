@@ -1,5 +1,7 @@
 package com.pedrolemos.estoque.service;
 
+import com.pedrolemos.estoque.cep.ConsultaCep;
+import com.pedrolemos.estoque.domain.RegraFornecedorMenorNoParana;
 import com.pedrolemos.estoque.dto.PageResponse;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorRequest;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorResponse;
@@ -9,20 +11,35 @@ import com.pedrolemos.estoque.exception.RecursoNaoEncontradoException;
 import com.pedrolemos.estoque.exception.RegraNegocioException;
 import com.pedrolemos.estoque.mapper.FornecedorMapper;
 import com.pedrolemos.estoque.model.Fornecedor;
+import com.pedrolemos.estoque.repository.EmpresaRepository;
 import com.pedrolemos.estoque.repository.FornecedorRepository;
 import com.pedrolemos.estoque.repository.FornecedorSpecifications;
 import com.pedrolemos.estoque.validation.Documentos;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class FornecedorService {
 
     private final FornecedorRepository fornecedorRepository;
+    private final EmpresaRepository empresaRepository;
+    private final ConsultaCep consultaCep;
+    private final RegraFornecedorMenorNoParana regraParana;
+    private final TransactionTemplate transacao;
 
-    public FornecedorService(FornecedorRepository fornecedorRepository) {
+    public FornecedorService(FornecedorRepository fornecedorRepository,
+                             EmpresaRepository empresaRepository,
+                             ConsultaCep consultaCep,
+                             RegraFornecedorMenorNoParana regraParana,
+                             PlatformTransactionManager transactionManager) {
         this.fornecedorRepository = fornecedorRepository;
+        this.empresaRepository = empresaRepository;
+        this.consultaCep = consultaCep;
+        this.regraParana = regraParana;
+        this.transacao = new TransactionTemplate(transactionManager);
     }
 
     @Transactional(readOnly = true)
@@ -37,22 +54,30 @@ public class FornecedorService {
         return FornecedorMapper.toResponse(buscarEntidade(id));
     }
 
-    @Transactional
     public FornecedorResponse criar(FornecedorRequest request) {
-        Fornecedor fornecedor = FornecedorMapper.toEntity(request);
-        validarPessoaFisica(fornecedor);
-        if (fornecedorRepository.existsByCpfCnpj(fornecedor.getCpfCnpj())) {
-            throw new ConflitoException("Já existe um fornecedor cadastrado com este CPF/CNPJ.");
-        }
-        return FornecedorMapper.toResponse(fornecedorRepository.save(fornecedor));
+        consultaCep.consultar(Documentos.somenteDigitos(request.cep()));
+        return transacao.execute(status -> {
+            Fornecedor fornecedor = FornecedorMapper.toEntity(request);
+            validarPessoaFisica(fornecedor);
+            if (fornecedorRepository.existsByCpfCnpj(fornecedor.getCpfCnpj())) {
+                throw new ConflitoException("Já existe um fornecedor cadastrado com este CPF/CNPJ.");
+            }
+            return FornecedorMapper.toResponse(fornecedorRepository.save(fornecedor));
+        });
     }
 
-    @Transactional
     public FornecedorResponse atualizar(Long id, FornecedorUpdateRequest request) {
-        Fornecedor fornecedor = buscarEntidade(id);
-        FornecedorMapper.aplicarAtualizacao(fornecedor, request);
-        validarPessoaFisica(fornecedor);
-        return FornecedorMapper.toResponse(fornecedorRepository.save(fornecedor));
+        if (!fornecedorRepository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Fornecedor não encontrado: " + id);
+        }
+        consultaCep.consultar(Documentos.somenteDigitos(request.cep()));
+        return transacao.execute(status -> {
+            Fornecedor fornecedor = buscarEntidade(id);
+            FornecedorMapper.aplicarAtualizacao(fornecedor, request);
+            validarPessoaFisica(fornecedor);
+            regraParana.validarFornecedor(fornecedor, empresaRepository.findByFornecedoresId(id));
+            return FornecedorMapper.toResponse(fornecedorRepository.save(fornecedor));
+        });
     }
 
     @Transactional

@@ -10,7 +10,11 @@
       <div class="form-grid">
         <input type="text" placeholder="Nome Fantasia" [(ngModel)]="empresaForm.nomeFantasia" name="nomeFantasia" required>
         <input type="text" placeholder="CNPJ" [(ngModel)]="empresaForm.cnpj" name="cnpj" [disabled]="editando" required>
-        <input type="text" placeholder="CEP" [(ngModel)]="empresaForm.cep" name="cep" required>
+        <div>
+          <input type="text" placeholder="CEP" [(ngModel)]="empresaForm.cep" name="cep" (blur)="validarCep()" required>
+          <small *ngIf="cepInfo" style="color: #155724;">{{ cepInfo }}</small>
+          <small *ngIf="cepErro" style="color: #721c24;">{{ cepErro }}</small>
+        </div>
       </div>
 
       <div class="dropdown-container">
@@ -55,6 +59,7 @@
           <th>Nome Fantasia</th>
           <th>CNPJ</th>
           <th>CEP</th>
+          <th>UF</th>
           <th>N° Fornecedores</th>
           <th>Ações</th>
         </tr>
@@ -64,6 +69,7 @@
           <td>{{ e.nomeFantasia }}</td>
           <td>{{ e.cnpj }}</td>
           <td>{{ e.cep }}</td>
+          <td>{{ e.uf ?? '—' }}</td>
           <td>{{ fornecedoresSelecionados(e) }}</td>
           <td>
             <button class="btn-edit" (click)="editarEmpresa(e)">Editar</button>
@@ -71,7 +77,7 @@
           </td>
         </tr>
         <tr *ngIf="!carregando && empresas.length === 0">
-          <td colspan="5">Nenhuma empresa encontrada.</td>
+          <td colspan="6">Nenhuma empresa encontrada.</td>
         </tr>
       </tbody>
     </table>

@@ -1,6 +1,5 @@
 package com.pedrolemos.estoque.mapper;
 
-import com.pedrolemos.estoque.dto.empresa.EmpresaResumo;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorRequest;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorResponse;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorResumo;
@@ -43,7 +42,7 @@ public final class FornecedorMapper {
                 fornecedor.getCep(),
                 fornecedor.getEmpresas().stream()
                         .sorted(Comparator.comparing(e -> e.getId()))
-                        .map(e -> new EmpresaResumo(e.getId(), e.getNomeFantasia(), e.getCnpj()))
+                        .map(EmpresaMapper::toResumo)
                         .toList());
     }
 

@@ -32,6 +32,7 @@ public final class EmpresaMapper {
                 empresa.getCnpj(),
                 empresa.getNomeFantasia(),
                 empresa.getCep(),
+                empresa.getUf(),
                 empresa.getFornecedores().stream()
                         .sorted(Comparator.comparing(f -> f.getId()))
                         .map(f -> new FornecedorResumo(f.getId(), f.getNome(), f.getCpfCnpj()))
@@ -39,6 +40,6 @@ public final class EmpresaMapper {
     }
 
     public static EmpresaResumo toResumo(Empresa empresa) {
-        return new EmpresaResumo(empresa.getId(), empresa.getNomeFantasia(), empresa.getCnpj());
+        return new EmpresaResumo(empresa.getId(), empresa.getNomeFantasia(), empresa.getCnpj(), empresa.getUf());
     }
 }

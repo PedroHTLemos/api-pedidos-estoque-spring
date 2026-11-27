@@ -8,5 +8,6 @@ public record EmpresaResponse(
         String cnpj,
         String nomeFantasia,
         String cep,
+        String uf,
         List<FornecedorResumo> fornecedores
 ) {}

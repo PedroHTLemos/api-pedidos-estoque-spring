@@ -1,13 +1,9 @@
 package com.pedrolemos.estoque;
 
+import com.pedrolemos.estoque.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.annotation.DirtiesContext;
 
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@IntegrationTest
 class EstoqueApplicationTests {
 
 	@Test

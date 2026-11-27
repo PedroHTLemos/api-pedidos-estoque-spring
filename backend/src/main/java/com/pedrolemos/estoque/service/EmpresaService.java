@@ -1,5 +1,8 @@
 package com.pedrolemos.estoque.service;
 
+import com.pedrolemos.estoque.cep.ConsultaCep;
+import com.pedrolemos.estoque.cep.Endereco;
+import com.pedrolemos.estoque.domain.RegraFornecedorMenorNoParana;
 import com.pedrolemos.estoque.dto.PageResponse;
 import com.pedrolemos.estoque.dto.empresa.EmpresaRequest;
 import com.pedrolemos.estoque.dto.empresa.EmpresaResponse;
@@ -14,6 +17,7 @@ import com.pedrolemos.estoque.model.Fornecedor;
 import com.pedrolemos.estoque.repository.EmpresaRepository;
 import com.pedrolemos.estoque.repository.EmpresaSpecifications;
 import com.pedrolemos.estoque.repository.FornecedorRepository;
+import com.pedrolemos.estoque.validation.Documentos;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -23,18 +27,29 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class EmpresaService {
 
     private final EmpresaRepository empresaRepository;
     private final FornecedorRepository fornecedorRepository;
+    private final ConsultaCep consultaCep;
+    private final RegraFornecedorMenorNoParana regraParana;
+    private final TransactionTemplate transacao;
 
     public EmpresaService(EmpresaRepository empresaRepository,
-                          FornecedorRepository fornecedorRepository) {
+                          FornecedorRepository fornecedorRepository,
+                          ConsultaCep consultaCep,
+                          RegraFornecedorMenorNoParana regraParana,
+                          PlatformTransactionManager transactionManager) {
         this.empresaRepository = empresaRepository;
         this.fornecedorRepository = fornecedorRepository;
+        this.consultaCep = consultaCep;
+        this.regraParana = regraParana;
+        this.transacao = new TransactionTemplate(transactionManager);
     }
 
     @Transactional(readOnly = true)
@@ -57,24 +72,36 @@ public class EmpresaService {
                 .toList();
     }
 
-    @Transactional
     public EmpresaResponse criar(EmpresaRequest request) {
-        Empresa empresa = EmpresaMapper.toEntity(request);
-        if (empresaRepository.existsByCnpj(empresa.getCnpj())) {
-            throw new ConflitoException("Já existe uma empresa cadastrada com este CNPJ.");
-        }
-        empresa.setFornecedores(resolverFornecedores(request.fornecedorIds()));
-        return EmpresaMapper.toResponse(empresaRepository.save(empresa));
+        Endereco endereco = consultaCep.consultar(Documentos.somenteDigitos(request.cep()));
+        return transacao.execute(status -> {
+            Empresa empresa = EmpresaMapper.toEntity(request);
+            if (empresaRepository.existsByCnpj(empresa.getCnpj())) {
+                throw new ConflitoException("Já existe uma empresa cadastrada com este CNPJ.");
+            }
+            Set<Fornecedor> fornecedores = resolverFornecedores(request.fornecedorIds());
+            regraParana.validarVinculos(endereco.uf(), fornecedores);
+            empresa.setUf(endereco.uf());
+            empresa.setFornecedores(fornecedores);
+            return EmpresaMapper.toResponse(empresaRepository.save(empresa));
+        });
     }
 
-    @Transactional
     public EmpresaResponse atualizar(Long id, EmpresaUpdateRequest request) {
-        Empresa empresa = buscarEntidade(id);
-        EmpresaMapper.aplicarAtualizacao(empresa, request);
-        Set<Fornecedor> novos = resolverFornecedores(request.fornecedorIds());
-        empresa.getFornecedores().clear();
-        empresa.getFornecedores().addAll(novos);
-        return EmpresaMapper.toResponse(empresaRepository.save(empresa));
+        if (!empresaRepository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Empresa não encontrada: " + id);
+        }
+        Endereco endereco = consultaCep.consultar(Documentos.somenteDigitos(request.cep()));
+        return transacao.execute(status -> {
+            Empresa empresa = buscarEntidade(id);
+            EmpresaMapper.aplicarAtualizacao(empresa, request);
+            Set<Fornecedor> novos = resolverFornecedores(request.fornecedorIds());
+            regraParana.validarVinculos(endereco.uf(), novos);
+            empresa.setUf(endereco.uf());
+            empresa.getFornecedores().clear();
+            empresa.getFornecedores().addAll(novos);
+            return EmpresaMapper.toResponse(empresaRepository.save(empresa));
+        });
     }
 
     @Transactional

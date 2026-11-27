@@ -33,7 +33,8 @@ public class OpenApiConfig {
             "401", "Não autenticado (token ausente, inválido ou credenciais incorretas)",
             "404", "Recurso não encontrado",
             "409", "Conflito com dados existentes",
-            "422", "Regra de negócio violada");
+            "422", "Regra de negócio violada",
+            "503", "Serviço externo (consulta de CEP) indisponível");
 
     @Bean
     public OpenAPI openApi() {

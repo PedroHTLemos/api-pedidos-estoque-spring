@@ -1,0 +1,1 @@
+ALTER TABLE empresa ADD COLUMN uf CHAR(2) NULL;

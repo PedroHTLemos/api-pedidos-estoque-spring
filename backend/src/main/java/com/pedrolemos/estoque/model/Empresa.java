@@ -1,6 +1,8 @@
 package com.pedrolemos.estoque.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.util.Set;
 import java.util.HashSet;
 
@@ -19,6 +21,10 @@ public class Empresa {
 
     @Column(nullable = false)
     private String cep;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(length = 2)
+    private String uf;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -42,6 +48,9 @@ public class Empresa {
 
     public String getCnpj() { return cnpj; }
     public void setCnpj(String cnpj) { this.cnpj = cnpj; }
+
+    public String getUf() { return uf; }
+    public void setUf(String uf) { this.uf = uf; }
 
     public String getNomeFantasia() { return nomeFantasia; }
     public void setNomeFantasia(String nomeFantasia) { this.nomeFantasia = nomeFantasia; }

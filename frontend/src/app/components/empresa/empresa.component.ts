@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { EmpresaService } from '../../services/empresa.service';
 import { FornecedorService } from '../../services/fornecedor.service';
+import { CepService } from '../../services/cep.service';
 import { Empresa } from '../../models/empresa.model';
 import { Fornecedor } from '../../models/fornecedor.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
@@ -36,6 +37,8 @@ export class EmpresaComponent implements OnInit {
   empresaForm: EmpresaForm = formularioVazio();
   empresaEditandoId: number | null = null;
   erro = '';
+  cepInfo = '';
+  cepErro = '';
 
   filtroNome = '';
   filtroCnpj = '';
@@ -44,7 +47,11 @@ export class EmpresaComponent implements OnInit {
   totalElementos = 0;
   carregando = false;
 
-  constructor(private empresaService: EmpresaService, private fornecedorService: FornecedorService) {}
+  constructor(
+    private empresaService: EmpresaService,
+    private fornecedorService: FornecedorService,
+    private cepService: CepService
+  ) {}
 
   get editando(): boolean {
     return this.empresaEditandoId !== null;
@@ -148,6 +155,8 @@ export class EmpresaComponent implements OnInit {
     };
     this.empresaEditandoId = empresa.id;
     this.dropdownAberto = false;
+    this.cepInfo = '';
+    this.cepErro = '';
   }
 
   excluirEmpresa(id: number): void {
@@ -167,11 +176,26 @@ export class EmpresaComponent implements OnInit {
     });
   }
 
+  validarCep(): void {
+    this.cepInfo = '';
+    this.cepErro = '';
+    if (!this.empresaForm.cep.trim()) return;
+
+    this.cepService.consultar(this.empresaForm.cep).subscribe({
+      next: local => this.cepInfo = `${local.cidade}/${local.uf}`,
+      error: (err: unknown) => {
+        this.cepErro = err instanceof Error ? err.message : 'Não foi possível validar o CEP agora.';
+      }
+    });
+  }
+
   resetForm(): void {
     this.empresaForm = formularioVazio();
     this.empresaEditandoId = null;
     this.dropdownAberto = false;
     this.erro = '';
+    this.cepInfo = '';
+    this.cepErro = '';
   }
 
   fornecedoresSelecionados(empresa: Empresa): number {

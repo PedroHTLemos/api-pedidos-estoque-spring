@@ -30,11 +30,15 @@
                [(ngModel)]="fornecedorForm.email"
                name="email" required>
 
-        <input type="text" placeholder="CEP"
-               [(ngModel)]="fornecedorForm.cep"
-               name="cep"
-               (blur)="validarCep()"
-               required>
+        <div>
+          <input type="text" placeholder="CEP"
+                 [(ngModel)]="fornecedorForm.cep"
+                 name="cep"
+                 (blur)="validarCep()"
+                 required>
+          <small *ngIf="cepInfo" style="color: #155724;">{{ cepInfo }}</small>
+          <small *ngIf="cepErro" style="color: #721c24;">{{ cepErro }}</small>
+        </div>
       </div>
 
       <div class="button-group">

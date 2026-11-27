@@ -4,7 +4,6 @@ import static com.pedrolemos.estoque.support.DocumentosTestData.cnpj;
 import static com.pedrolemos.estoque.support.DocumentosTestData.cpf;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.pedrolemos.estoque.TestcontainersConfiguration;
 import com.pedrolemos.estoque.dto.PageResponse;
 import com.pedrolemos.estoque.dto.empresa.EmpresaResponse;
 import com.pedrolemos.estoque.dto.fornecedor.FornecedorResponse;
@@ -20,19 +19,17 @@ import java.util.List;
 import java.util.UUID;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
+import com.pedrolemos.estoque.support.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.TestPropertySource;
 
-@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Import(TestcontainersConfiguration.class)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@IntegrationTest
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class ListagemSemNPlusOneTest {
 
     private static final int FORNECEDORES = 10;

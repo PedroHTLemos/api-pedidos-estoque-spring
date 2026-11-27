@@ -4,6 +4,7 @@ export interface EmpresaResumo {
   id: number;
   nomeFantasia: string;
   cnpj: string;
+  uf: string | null;
 }
 
 export interface Empresa {
@@ -11,6 +12,7 @@ export interface Empresa {
   cnpj: string;
   nomeFantasia: string;
   cep: string;
+  uf: string | null;
   fornecedores: FornecedorResumo[];
 }
 

@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { FornecedorService } from '../../services/fornecedor.service';
+import { CepService } from '../../services/cep.service';
 import { Fornecedor, FornecedorRequest, FornecedorUpdateRequest } from '../../models/fornecedor.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
 
@@ -47,9 +47,12 @@ export class FornecedorComponent implements OnInit {
   fornecedorEditandoId: number | null = null;
   erro = '';
 
+  cepInfo = '';
+  cepErro = '';
+
   constructor(
     private fornecedorService: FornecedorService,
-    private http: HttpClient
+    private cepService: CepService
   ) {}
 
   get editando(): boolean {
@@ -136,6 +139,8 @@ export class FornecedorComponent implements OnInit {
       cep: fornecedor.cep
     };
     this.fornecedorEditandoId = fornecedor.id;
+    this.cepInfo = '';
+    this.cepErro = '';
   }
 
   excluirFornecedor(id: number): void {
@@ -156,28 +161,24 @@ export class FornecedorComponent implements OnInit {
   }
 
   validarCep(): void {
-    const cep = this.fornecedorForm.cep?.replace(/\D/g, '');
+    this.cepInfo = '';
+    this.cepErro = '';
+    if (!this.fornecedorForm.cep.trim()) return;
 
-    if (!cep || cep.length !== 8) {
-      alert('CEP inválido.');
-      return;
-    }
-
-    this.http.get<{ erro?: boolean }>(`https://viacep.com.br/ws/${cep}/json/`)
-      .subscribe({
-        next: res => {
-          if (res.erro) {
-            alert('CEP não encontrado.');
-          }
-        },
-        error: () => alert('Erro ao validar CEP.')
-      });
+    this.cepService.consultar(this.fornecedorForm.cep).subscribe({
+      next: local => this.cepInfo = `${local.cidade}/${local.uf}`,
+      error: (err: unknown) => {
+        this.cepErro = err instanceof Error ? err.message : 'Não foi possível validar o CEP agora.';
+      }
+    });
   }
 
   resetForm(): void {
     this.fornecedorForm = formularioVazio();
     this.fornecedorEditandoId = null;
     this.erro = '';
+    this.cepInfo = '';
+    this.cepErro = '';
   }
 
   private paraCriacao(f: FornecedorForm): FornecedorRequest {

@@ -43,6 +43,18 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.CONFLICT, "Conflito com dados existentes", ex.getMessage());
     }
 
+    @ExceptionHandler(CepNaoEncontradoException.class)
+    public ResponseEntity<ProblemDetail> handleCepNaoEncontrado(CepNaoEncontradoException ex) {
+        return resposta(HttpStatus.UNPROCESSABLE_ENTITY, "CEP não encontrado", ex.getMessage());
+    }
+
+    @ExceptionHandler(ServicoCepIndisponivelException.class)
+    public ResponseEntity<ProblemDetail> handleServicoCepIndisponivel(ServicoCepIndisponivelException ex) {
+        log.warn("Consulta de CEP indisponível: {}", ex.getMessage(), ex);
+        return resposta(HttpStatus.SERVICE_UNAVAILABLE, "Serviço indisponível",
+                "Não foi possível validar o CEP no momento. Tente novamente mais tarde.");
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleValidacao(MethodArgumentNotValidException ex) {
         List<ErroCampo> erros = ex.getBindingResult().getFieldErrors().stream()
