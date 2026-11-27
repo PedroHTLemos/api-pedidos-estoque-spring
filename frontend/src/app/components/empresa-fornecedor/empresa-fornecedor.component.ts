@@ -6,11 +6,12 @@ import { EmpresaService } from '../../services/empresa.service';
 import { FornecedorService } from '../../services/fornecedor.service';
 import { Empresa } from '../../models/empresa.model';
 import { Fornecedor } from '../../models/fornecedor.model';
+import { DocumentoPipe } from '../../pipes/documento.pipe';
 
 @Component({
   selector: 'app-empresa-fornecedor',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DocumentoPipe],
   templateUrl: './empresa-fornecedor.component.html',
   styleUrls: ['./empresa-fornecedor.component.css']
 })

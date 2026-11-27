@@ -81,9 +81,9 @@
       <tbody>
         <tr *ngFor="let f of fornecedores">
           <td>{{ f.nome }}</td>
-          <td>{{ f.cpfCnpj }}</td>
+          <td>{{ f.cpfCnpj | documento }}</td>
           <td>{{ f.email }}</td>
-          <td>{{ f.cep }}</td>
+          <td>{{ f.cep | cep }}</td>
           <td>{{ f.empresas.length }}</td>
           <td>
             <button class="btn-edit" (click)="editarFornecedor(f)">Editar</button>

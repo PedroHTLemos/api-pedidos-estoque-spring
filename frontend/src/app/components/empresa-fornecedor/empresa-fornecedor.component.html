@@ -29,7 +29,7 @@
 
       <ul *ngIf="empresaSelecionada.fornecedores.length > 0">
         <li *ngFor="let f of empresaSelecionada.fornecedores">
-          {{ f.nome }} - {{ f.cpfCnpj }}
+          {{ f.nome }} - {{ f.cpfCnpj | documento }}
         </li>
       </ul>
 
@@ -68,7 +68,7 @@
 
       <ul *ngIf="fornecedorSelecionado.empresas.length > 0">
         <li *ngFor="let e of fornecedorSelecionado.empresas">
-          {{ e.nomeFantasia }} - {{ e.cnpj }}
+          {{ e.nomeFantasia }} - {{ e.cnpj | documento }}
         </li>
       </ul>
 

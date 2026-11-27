@@ -7,6 +7,8 @@ import { CepService } from '../../services/cep.service';
 import { Empresa } from '../../models/empresa.model';
 import { Fornecedor } from '../../models/fornecedor.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
+import { CepPipe } from '../../pipes/cep.pipe';
+import { DocumentoPipe } from '../../pipes/documento.pipe';
 
 interface EmpresaForm {
   cnpj: string;
@@ -24,7 +26,7 @@ function formularioVazio(): EmpresaForm {
 @Component({
   selector: 'app-empresa',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DocumentoPipe, CepPipe],
   templateUrl: './empresa.component.html',
   styleUrls: ['./empresa.component.css']
 })

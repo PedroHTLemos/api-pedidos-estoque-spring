@@ -67,8 +67,8 @@
       <tbody>
         <tr *ngFor="let e of empresas">
           <td>{{ e.nomeFantasia }}</td>
-          <td>{{ e.cnpj }}</td>
-          <td>{{ e.cep }}</td>
+          <td>{{ e.cnpj | documento }}</td>
+          <td>{{ e.cep | cep }}</td>
           <td>{{ e.uf ?? '—' }}</td>
           <td>{{ fornecedoresSelecionados(e) }}</td>
           <td>

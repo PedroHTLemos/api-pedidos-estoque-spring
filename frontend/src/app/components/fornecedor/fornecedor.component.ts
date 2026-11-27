@@ -5,6 +5,8 @@ import { FornecedorService } from '../../services/fornecedor.service';
 import { CepService } from '../../services/cep.service';
 import { Fornecedor, FornecedorRequest, FornecedorUpdateRequest } from '../../models/fornecedor.model';
 import { mensagemDeErro } from '../../models/problem-detail.model';
+import { CepPipe } from '../../pipes/cep.pipe';
+import { DocumentoPipe } from '../../pipes/documento.pipe';
 
 interface FornecedorForm {
   nome: string;
@@ -28,7 +30,7 @@ function vazioParaNulo(valor: string): string | null {
 @Component({
   selector: 'app-fornecedor',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DocumentoPipe, CepPipe],
   templateUrl: './fornecedor.component.html',
   styleUrls: ['./fornecedor.component.css']
 })
