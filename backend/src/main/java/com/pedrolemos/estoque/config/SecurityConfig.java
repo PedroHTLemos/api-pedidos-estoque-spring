@@ -36,7 +36,7 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/empresas/**", "/fornecedores/**", "/produtos/**", "/pedidos/**").authenticated()
+                .requestMatchers("/empresas/**", "/fornecedores/**", "/produtos/**", "/pedidos/**", "/painel/**").authenticated()
                 .anyRequest().permitAll())
             // Sem token válido, responde 401 (e não o 403 padrão).
             .exceptionHandling(ex -> ex.authenticationEntryPoint(entradaNaoAutenticada(resolver)))

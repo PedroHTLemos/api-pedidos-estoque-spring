@@ -1,6 +1,9 @@
 package com.pedrolemos.estoque.repository;
 
 import com.pedrolemos.estoque.model.Produto;
+import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -12,6 +15,13 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>, JpaSpec
     boolean existsBySku(String sku);
 
     boolean existsByFornecedorId(Long fornecedorId);
+
+    long countByAtivoTrue();
+
+    long countByAtivoTrueAndEstoque(int estoque);
+
+    @EntityGraph(attributePaths = "fornecedor")
+    List<Produto> findByAtivoTrueAndEstoqueLessThanEqualOrderByEstoqueAscNomeAsc(int estoque, Pageable pageable);
 
     @Modifying(flushAutomatically = true)
     @Query("update Produto p set p.estoque = p.estoque - :quantidade "
