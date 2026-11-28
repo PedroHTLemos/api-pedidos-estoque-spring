@@ -52,6 +52,7 @@ A interface usa a marca fictícia "Nexus Gestão". O projeto nasceu como desafio
 - [Testes](#testes)
 - [CI](#ci)
 - [Próximos passos](#próximos-passos)
+- [Licença](#licença)
 
 ## Arquitetura
 
@@ -552,6 +553,8 @@ cd backend
 ./mvnw -B verify
 ```
 
+Na primeira execução, o Testcontainers baixa a imagem do MySQL 8.4 e sobe o container. Na execução medida, o primeiro teste de integração (`AuthMockMvcTest`) levou cerca de 43 s, o que inclui a subida do container.
+
 Front-end:
 
 ```bash
@@ -633,3 +636,7 @@ Estas ainda não foram feitas:
 - **Fontes servidas pelo próprio projeto**, em vez do Google Fonts.
 - **Datas dos pedidos de demonstração espalhadas no tempo**, para o painel mostrar um histórico mensal mais realista.
 - **GIF curto do fluxo de pedido**, para ilustrar a criação e o cancelamento sem precisar executar o projeto.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).
